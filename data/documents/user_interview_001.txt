@@ -1,0 +1,40 @@
+Document ID: interview-001
+Source: UX interview sample
+Data status: Fictional learning data
+Study ID: study-phone-pro-august
+Participant ID: P03
+Product: Phone Pro
+Market: Sweden
+Date: 2026-08-18
+Document type: Interview transcript
+
+Relationship to research:
+This participant is included in research-001.
+Do not count this interview as an additional study participant.
+
+Interviewer:
+What matters most when choosing your next phone?
+
+Participant:
+Battery life. I travel to work and use maps frequently.
+I do not want to charge my phone during the afternoon.
+
+Interviewer:
+What did you think about the Phone Pro product page?
+
+Participant:
+The camera information was clear, but I could not work out
+how the battery would perform during my normal day.
+
+Interviewer:
+What would help you decide?
+
+Participant:
+Examples showing battery life while using maps, watching
+videos and making calls would help.
+
+Interviewer:
+Would that guarantee you would buy it?
+
+Participant:
+No. I would still compare the price with other phones.

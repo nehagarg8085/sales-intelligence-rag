@@ -1,0 +1,39 @@
+Document ID: research-001
+Source: UX research team sample
+Data status: Fictional learning data
+Study ID: study-phone-pro-august
+Product: Phone Pro
+Market: Sweden
+Date: 2026-08-20
+Document type: Research report
+
+Research objective:
+Understand what information shoppers need before deciding
+whether to purchase Phone Pro.
+
+Method:
+Moderated shopping sessions with six potential customers.
+Participants were recruited for this study and were not
+a representative sample of all customers.
+
+Findings:
+Four participants struggled to understand how long the
+battery would last during their normal daily activities.
+
+Three participants wanted to compare battery performance
+with other phones before purchasing.
+
+Two participants described the camera as their main reason
+for considering Phone Pro.
+
+One participant said the available battery information
+was already sufficient.
+
+Recommendation:
+Test a product-page section showing battery performance
+for everyday activities such as navigation and video calls.
+
+Limitations:
+This small study does not prove that battery information
+caused a sales decline. Its effect on purchases has not
+been measured.

@@ -1,0 +1,21 @@
+Document ID: complaint-001
+Source: Medallia-style sample
+Data status: Fictional learning data
+Product: Phone Pro
+Market: Sweden
+Date: 2026-08-12
+Document type: Customer complaint
+
+Customer feedback:
+I bought Phone Pro two weeks ago. The battery does not last
+through my working day when I use navigation and video calls.
+
+The phone also becomes warm during video calls. I now carry
+a charger whenever I leave home.
+
+I like the camera, but battery life is more important to me.
+I am considering returning the phone.
+
+Requested improvement:
+Improve battery life and explain which settings affect
+battery consumption.
