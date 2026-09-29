@@ -1,0 +1,28 @@
+# Python environment
+.venv/
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Test and development caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local generated outputs
+reports/
+*.log
+
+# Operating system files
+.DS_Store
+
+
+venv/
+data/processed/
