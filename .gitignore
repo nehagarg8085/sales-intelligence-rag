@@ -27,3 +27,6 @@ reports/
 venv/
 data/processed/
 data/chroma/
+.env
+.env.*
+!.env.example
