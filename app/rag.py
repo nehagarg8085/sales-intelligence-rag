@@ -58,6 +58,13 @@ def answer_question(question: str, top_k: int = 3) -> dict:
         "status": "insufficient_evidence",
         "sources": [],
         "usage": None,
+        "retrieved_sources": [
+            {
+                "chunk_id": match["chunk_id"],
+                "filename": match["metadata"]["filename"],
+            }
+            for match in matches
+        ],
     }
 
     if matches:

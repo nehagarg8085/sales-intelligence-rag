@@ -1,0 +1,6 @@
+Synthetic UX research for the fictional Orion pilot.
+
+Eight participants completed a usability study of the sales reports screen.
+Six of the eight participants could not locate the CSV export button.
+The research team recommended making the export button easier to discover.
+These findings describe this study's participants.

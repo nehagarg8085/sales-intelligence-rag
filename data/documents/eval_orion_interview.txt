@@ -1,0 +1,5 @@
+Synthetic user interview for the fictional Orion pilot.
+
+Participant P01 requested saved report filters.
+The participant wants to avoid selecting the same filters every morning.
+This is one participant's preference, not a ranking across all customers.
