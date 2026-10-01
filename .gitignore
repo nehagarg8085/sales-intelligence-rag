@@ -17,7 +17,6 @@ __pycache__/
 htmlcov/
 
 # Local generated outputs
-reports/
 *.log
 
 # Operating system files

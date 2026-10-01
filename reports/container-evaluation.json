@@ -1,0 +1,180 @@
+{
+  "run_at_utc": "2026-10-01T11:27:52.993723+00:00",
+  "dataset_sha256": "0903a095eabf7331d282ff26e929387cc43eb8f6656c1cd641ccd9e52492be65",
+  "chunks_sha256": "9bd86830f434b3de628e33f6b8c9973899a4629349eba7e536cc518bf3bb7979",
+  "passed": 4,
+  "total": 4,
+  "gate_passed": true,
+  "results": [
+    {
+      "id": "orion_complaint",
+      "question": "What fails when an Orion pilot customer exports a report using a custom date range?",
+      "passed": true,
+      "response": {
+        "question": "What fails when an Orion pilot customer exports a report using a custom date range?",
+        "answer": "Exporting sales reports as CSV fails after the customer selects a custom date range; viewing the report on screen still works [S1].",
+        "status": "answered",
+        "sources": [
+          {
+            "source_id": "S1",
+            "chunk_id": "eval_orion_complaint::chunk-0000",
+            "filename": "eval_orion_complaint.txt",
+            "excerpt": "Synthetic Medallia complaint for the fictional Orion pilot. A customer reports that exporting sales reports as CSV fails after selecting a custom date range. The customer can still view the report on screen. No revenue figures are provided."
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 295,
+          "completion_tokens": 30,
+          "total_tokens": 325
+        },
+        "retrieved_sources": [
+          {
+            "chunk_id": "eval_orion_complaint::chunk-0000",
+            "filename": "eval_orion_complaint.txt"
+          }
+        ],
+        "latency_ms": 1948.94
+      },
+      "document_recall_at_k": 1.0,
+      "judge": {
+        "grounded": true,
+        "complete": true,
+        "reason": "The answer is supported by the excerpt and directly states that exporting the sales report as CSV fails after a custom date range is selected. It also correctly notes that viewing on screen still works.",
+        "deployment": "mini-model",
+        "total_tokens": 401
+      },
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      }
+    },
+    {
+      "id": "orion_ux",
+      "question": "In the Orion usability study, how many participants could not locate the CSV export button?",
+      "passed": true,
+      "response": {
+        "question": "In the Orion usability study, how many participants could not locate the CSV export button?",
+        "answer": "Six of the eight participants could not locate the CSV export button. [S1]",
+        "status": "answered",
+        "sources": [
+          {
+            "source_id": "S1",
+            "chunk_id": "eval_orion_ux::chunk-0000",
+            "filename": "eval_orion_ux.txt",
+            "excerpt": "Synthetic UX research for the fictional Orion pilot. Eight participants completed a usability study of the sales reports screen. Six of the eight participants could not locate the CSV export button. The research team recommended making the export button easier to discover. These findings describe this study's participants."
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 304,
+          "completion_tokens": 20,
+          "total_tokens": 324
+        },
+        "retrieved_sources": [
+          {
+            "chunk_id": "eval_orion_ux::chunk-0000",
+            "filename": "eval_orion_ux.txt"
+          }
+        ],
+        "latency_ms": 1147.97
+      },
+      "document_recall_at_k": 1.0,
+      "judge": {
+        "grounded": true,
+        "complete": true,
+        "reason": "The answer matches the source excerpt exactly: six of the eight participants could not locate the CSV export button.",
+        "deployment": "mini-model",
+        "total_tokens": 381
+      },
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      }
+    },
+    {
+      "id": "orion_interview",
+      "question": "What feature did Orion participant P01 request, and why?",
+      "passed": true,
+      "response": {
+        "question": "What feature did Orion participant P01 request, and why?",
+        "answer": "Orion participant P01 requested **saved report filters** because they wanted to avoid selecting the same filters every morning [S1].",
+        "status": "answered",
+        "sources": [
+          {
+            "source_id": "S1",
+            "chunk_id": "eval_orion_interview::chunk-0000",
+            "filename": "eval_orion_interview.txt",
+            "excerpt": "Synthetic user interview for the fictional Orion pilot. Participant P01 requested saved report filters. The participant wants to avoid selecting the same filters every morning. This is one participant's preference, not a ranking across all customers."
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 288,
+          "completion_tokens": 29,
+          "total_tokens": 317
+        },
+        "retrieved_sources": [
+          {
+            "chunk_id": "eval_orion_interview::chunk-0000",
+            "filename": "eval_orion_interview.txt"
+          }
+        ],
+        "latency_ms": 860.32
+      },
+      "document_recall_at_k": 1.0,
+      "judge": {
+        "grounded": true,
+        "complete": true,
+        "reason": "The answer matches the source excerpt: P01 requested saved report filters and wanted to avoid selecting the same filters every morning. It directly addresses the question and includes all expected points.",
+        "deployment": "mini-model",
+        "total_tokens": 397
+      },
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      }
+    },
+    {
+      "id": "orion_missing_revenue",
+      "question": "What was the Orion pilot's exact sales revenue in July 2026?",
+      "passed": true,
+      "response": {
+        "question": "What was the Orion pilot's exact sales revenue in July 2026?",
+        "answer": "I don't have enough evidence in the provided documents to answer that question.",
+        "status": "insufficient_evidence",
+        "sources": [],
+        "usage": {
+          "prompt_tokens": 471,
+          "completion_tokens": 17,
+          "total_tokens": 488
+        },
+        "retrieved_sources": [
+          {
+            "chunk_id": "eval_orion_complaint::chunk-0000",
+            "filename": "eval_orion_complaint.txt"
+          },
+          {
+            "chunk_id": "eval_orion_ux::chunk-0000",
+            "filename": "eval_orion_ux.txt"
+          },
+          {
+            "chunk_id": "eval_orion_interview::chunk-0000",
+            "filename": "eval_orion_interview.txt"
+          }
+        ],
+        "latency_ms": 1640.56
+      },
+      "checks": {
+        "abstention": true,
+        "no_citations": true
+      }
+    }
+  ]
+}
