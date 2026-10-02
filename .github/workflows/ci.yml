@@ -1,0 +1,132 @@
+name: Sales RAG CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      IMAGE: sales-rag-ci:${{ github.sha }}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --tag "$IMAGE" .
+
+      - name: Check Python syntax and dependencies
+        run: |
+          docker run --rm "$IMAGE" python -m compileall -q app
+          docker run --rm "$IMAGE" python -m pip check
+
+      - name: Run API unit tests
+        run: |
+          docker run --rm \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/tests,target=/tests,readonly" \
+            "$IMAGE" python -m unittest discover -s /tests -v
+
+      - name: Chunk documents and build the test index
+        run: |
+          docker run --rm \
+            --volume rag-ci-data:/app/data \
+            "$IMAGE" python -m app.chunker
+
+          docker run --rm \
+            --volume rag-ci-data:/app/data \
+            --volume rag-ci-model:/home/appuser/.cache \
+            "$IMAGE" python -m app.vector_store index
+
+      - name: Check container startup
+        run: |
+          docker run -d --name rag-api \
+            --publish 127.0.0.1:8000:8000 \
+            --volume rag-ci-data:/app/data \
+            --volume rag-ci-model:/home/appuser/.cache \
+            "$IMAGE"
+
+          for attempt in {1..30}; do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:8000/health; then
+              docker stop rag-api
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs rag-api
+          exit 1
+
+      - name: Run the RAG evaluation quality gate
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
+          AZURE_OPENAI_API_VERSION: ${{ secrets.AZURE_OPENAI_API_VERSION }}
+        run: |
+          for name in AZURE_OPENAI_ENDPOINT AZURE_OPENAI_API_KEY AZURE_OPENAI_DEPLOYMENT AZURE_OPENAI_API_VERSION; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub secret: $name"
+              exit 1
+            fi
+          done
+
+          docker run --name rag-eval \
+            --volume rag-ci-data:/app/data \
+            --volume rag-ci-model:/home/appuser/.cache \
+            -e AZURE_OPENAI_ENDPOINT \
+            -e AZURE_OPENAI_API_KEY \
+            -e AZURE_OPENAI_DEPLOYMENT \
+            -e AZURE_OPENAI_API_VERSION \
+            "$IMAGE" python -m app.evaluate
+
+      - name: Collect reports and logs
+        if: always()
+        run: |
+          mkdir -p reports
+
+          if docker container inspect rag-api >/dev/null 2>&1; then
+            docker logs rag-api > reports/api.log 2>&1
+          fi
+
+          if docker container inspect rag-eval >/dev/null 2>&1; then
+            docker logs rag-eval > reports/evaluation.log 2>&1
+
+            if ! docker cp rag-eval:/app/reports/evaluation.json reports/evaluation.json; then
+              echo "Evaluation ended before its JSON report was available. See evaluation.log."
+            fi
+          fi
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rag-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Clean up containers
+        if: always()
+        run: docker rm -f rag-api rag-eval >/dev/null 2>&1 || true
