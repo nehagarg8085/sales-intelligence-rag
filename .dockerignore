@@ -15,3 +15,12 @@ data/processed
 reports
 
 .DS_Store
+
+.git/
+.venv*/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+reports/
