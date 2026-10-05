@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,7 +19,7 @@ jobs:
   ci:
     name: Build and test
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     defaults:
       run:
@@ -29,11 +30,11 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
 
-      - name: Build the image
+      - name: Build the deployment image
         run: docker build --tag "$IMAGE" .
 
       - name: Check Python syntax and dependencies
@@ -47,27 +48,14 @@ jobs:
             --mount "type=bind,source=$GITHUB_WORKSPACE/tests,target=/tests,readonly" \
             "$IMAGE" python -m unittest discover -s /tests -v
 
-      - name: Chunk documents and build the test index
-        run: |
-          docker run --rm \
-            --volume rag-ci-data:/app/data \
-            "$IMAGE" python -m app.chunker
-
-          docker run --rm \
-            --volume rag-ci-data:/app/data \
-            --volume rag-ci-model:/home/appuser/.cache \
-            "$IMAGE" python -m app.vector_store index
-
-      - name: Check container startup
+      - name: Check retrieval readiness
         run: |
           docker run -d --name rag-api \
-            --publish 127.0.0.1:8000:8000 \
-            --volume rag-ci-data:/app/data \
-            --volume rag-ci-model:/home/appuser/.cache \
-            "$IMAGE"
+            --publish 127.0.0.1:8000:8000 "$IMAGE"
 
-          for attempt in {1..30}; do
-            if curl --fail --silent --output /dev/null http://127.0.0.1:8000/health; then
+          for attempt in {1..90}; do
+            if curl --fail --silent --max-time 5 --output /dev/null \
+              http://127.0.0.1:8000/ready; then
               docker stop rag-api
               exit 0
             fi
@@ -93,13 +81,48 @@ jobs:
           done
 
           docker run --name rag-eval \
-            --volume rag-ci-data:/app/data \
-            --volume rag-ci-model:/home/appuser/.cache \
             -e AZURE_OPENAI_ENDPOINT \
             -e AZURE_OPENAI_API_KEY \
             -e AZURE_OPENAI_DEPLOYMENT \
             -e AZURE_OPENAI_API_VERSION \
             "$IMAGE" python -m app.evaluate
+
+      - name: Sign in to Azure for image publishing
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Publish the evaluated image
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: |
+          az acr login --name "$ACR_NAME"
+
+          REGISTRY=$(az acr show \
+            --name "$ACR_NAME" --query loginServer -o tsv)
+
+          TAG="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          TARGET_IMAGE="$REGISTRY/sales-intelligence-rag:$TAG"
+
+          docker tag "$IMAGE" "$TARGET_IMAGE"
+          docker push "$TARGET_IMAGE"
+
+          DIGEST=$(az acr repository show \
+            --name "$ACR_NAME" \
+            --image "sales-intelligence-rag:$TAG" \
+            --query digest -o tsv)
+
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+
+          IMAGE_REF="$REGISTRY/sales-intelligence-rag@$DIGEST"
+
+          mkdir -p reports
+          printf '%s\n' "$IMAGE_REF" > reports/image-reference.txt
+          printf 'Tested deployment image: %s\n' "$IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Collect reports and logs
         if: always()
@@ -114,13 +137,13 @@ jobs:
             docker logs rag-eval > reports/evaluation.log 2>&1
 
             if ! docker cp rag-eval:/app/reports/evaluation.json reports/evaluation.json; then
-              echo "Evaluation ended before its JSON report was available. See evaluation.log."
+              echo "Evaluation report unavailable. Inspect evaluation.log."
             fi
           fi
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: rag-ci-${{ github.run_id }}-${{ github.run_attempt }}
           path: reports/
