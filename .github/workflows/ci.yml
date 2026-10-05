@@ -1,10 +1,13 @@
+```yaml
 name: Sales RAG CI
 
 on:
   pull_request:
     branches: [main]
+
   push:
     branches: [main]
+
   workflow_dispatch:
 
 permissions:
@@ -17,7 +20,7 @@ concurrency:
 
 jobs:
   ci:
-    name: Build and test
+    name: Build, test, evaluate, deploy
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -29,42 +32,68 @@ jobs:
       IMAGE: sales-rag-ci:${{ github.sha }}
 
     steps:
+      # ------------------------------------------------------------
+      # 1. CHECKOUT
+      # ------------------------------------------------------------
       - name: Check out the repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
 
+      # ------------------------------------------------------------
+      # 2. BUILD
+      # ------------------------------------------------------------
       - name: Build the deployment image
         run: docker build --tag "$IMAGE" .
 
+      # ------------------------------------------------------------
+      # 3. STATIC / DEPENDENCY CHECKS
+      # ------------------------------------------------------------
       - name: Check Python syntax and dependencies
         run: |
           docker run --rm "$IMAGE" python -m compileall -q app
           docker run --rm "$IMAGE" python -m pip check
 
+      # ------------------------------------------------------------
+      # 4. UNIT TESTS
+      # ------------------------------------------------------------
       - name: Run API unit tests
         run: |
           docker run --rm \
             --mount "type=bind,source=$GITHUB_WORKSPACE/tests,target=/tests,readonly" \
             "$IMAGE" python -m unittest discover -s /tests -v
 
+      # ------------------------------------------------------------
+      # 5. LOCAL CONTAINER READINESS
+      # ------------------------------------------------------------
       - name: Check retrieval readiness
         run: |
-          docker run -d --name rag-api \
-            --publish 127.0.0.1:8000:8000 "$IMAGE"
+          docker run -d \
+            --name rag-api \
+            --publish 127.0.0.1:8000:8000 \
+            "$IMAGE"
 
           for attempt in {1..90}; do
-            if curl --fail --silent --max-time 5 --output /dev/null \
+            if curl \
+              --fail \
+              --silent \
+              --max-time 5 \
+              --output /dev/null \
               http://127.0.0.1:8000/ready; then
+
               docker stop rag-api
               exit 0
             fi
+
             sleep 2
           done
 
           docker logs rag-api
           exit 1
 
+      # ------------------------------------------------------------
+      # 6. RAG EVALUATION QUALITY GATE
+      # ------------------------------------------------------------
       - name: Run the RAG evaluation quality gate
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
@@ -73,20 +102,29 @@ jobs:
           AZURE_OPENAI_DEPLOYMENT: ${{ secrets.AZURE_OPENAI_DEPLOYMENT }}
           AZURE_OPENAI_API_VERSION: ${{ secrets.AZURE_OPENAI_API_VERSION }}
         run: |
-          for name in AZURE_OPENAI_ENDPOINT AZURE_OPENAI_API_KEY AZURE_OPENAI_DEPLOYMENT AZURE_OPENAI_API_VERSION; do
+          for name in \
+            AZURE_OPENAI_ENDPOINT \
+            AZURE_OPENAI_API_KEY \
+            AZURE_OPENAI_DEPLOYMENT \
+            AZURE_OPENAI_API_VERSION; do
+
             if [ -z "${!name}" ]; then
               echo "::error::Missing GitHub secret: $name"
               exit 1
             fi
           done
 
-          docker run --name rag-eval \
+          docker run \
+            --name rag-eval \
             -e AZURE_OPENAI_ENDPOINT \
             -e AZURE_OPENAI_API_KEY \
             -e AZURE_OPENAI_DEPLOYMENT \
             -e AZURE_OPENAI_API_VERSION \
             "$IMAGE" python -m app.evaluate
 
+      # ------------------------------------------------------------
+      # 7. AZURE LOGIN FOR ACR PUBLISH
+      # ------------------------------------------------------------
       - name: Sign in to Azure for image publishing
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: azure/login@v3
@@ -95,17 +133,25 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      # ------------------------------------------------------------
+      # 8. PUBLISH EXACT TESTED IMAGE
+      # ------------------------------------------------------------
       - name: Publish the evaluated image
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           ACR_NAME: ${{ vars.ACR_NAME }}
         run: |
+          set -euo pipefail
+
           az acr login --name "$ACR_NAME"
 
           REGISTRY=$(az acr show \
-            --name "$ACR_NAME" --query loginServer -o tsv)
+            --name "$ACR_NAME" \
+            --query loginServer \
+            --output tsv)
 
           TAG="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+
           TARGET_IMAGE="$REGISTRY/sales-intelligence-rag:$TAG"
 
           docker tag "$IMAGE" "$TARGET_IMAGE"
@@ -114,16 +160,24 @@ jobs:
           DIGEST=$(az acr repository show \
             --name "$ACR_NAME" \
             --image "sales-intelligence-rag:$TAG" \
-            --query digest -o tsv)
+            --query digest \
+            --output tsv)
 
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
 
           IMAGE_REF="$REGISTRY/sales-intelligence-rag@$DIGEST"
 
           mkdir -p reports
-          printf '%s\n' "$IMAGE_REF" > reports/image-reference.txt
-          printf 'Tested deployment image: %s\n' "$IMAGE_REF" >> "$GITHUB_STEP_SUMMARY"
 
+          printf '%s\n' "$IMAGE_REF" \
+            > reports/image-reference.txt
+
+          printf 'Tested deployment image: %s\n' "$IMAGE_REF" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      # ------------------------------------------------------------
+      # 9. AZURE LOGIN FOR DEPLOYMENT
+      # ------------------------------------------------------------
       - name: Sign in to Azure for staging deployment
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: azure/login@v3
@@ -132,6 +186,9 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      # ------------------------------------------------------------
+      # 10. DEPLOY EXACT TESTED DIGEST TO CONTAINER APPS
+      # ------------------------------------------------------------
       - name: Deploy tested image to staging
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
@@ -156,6 +213,8 @@ jobs:
             --revision-suffix "run-${GITHUB_RUN_ID}" \
             --output none
 
+          echo "Waiting for deployed revision..."
+
           for attempt in {1..30}; do
             HEALTH=$(az containerapp revision list \
               --resource-group "$RESOURCE_GROUP" \
@@ -171,7 +230,8 @@ jobs:
 
             echo "Health: ${HEALTH:-unknown}; Provisioning: ${PROVISIONING:-unknown}"
 
-            if [ "$HEALTH" = "Healthy" ] && [ "$PROVISIONING" = "Provisioned" ]; then
+            if [ "$HEALTH" = "Healthy" ] && \
+               [ "$PROVISIONING" = "Provisioned" ]; then
               echo "Staging revision is healthy."
               exit 0
             fi
@@ -180,13 +240,91 @@ jobs:
           done
 
           echo "::error::Staging revision did not become healthy."
+
           az containerapp revision list \
             --resource-group "$RESOURCE_GROUP" \
             --name "$CONTAINER_APP" \
             --output table
 
           exit 1
-          
+
+      # ------------------------------------------------------------
+      # 11. TEST REAL DEPLOYED /ready ENDPOINT
+      # ------------------------------------------------------------
+      - name: Test staging readiness
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          CONTAINER_APP: ${{ vars.AZURE_CONTAINER_APP }}
+        run: |
+          set -euo pipefail
+
+          FQDN=$(az containerapp show \
+            --name "$CONTAINER_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "properties.configuration.ingress.fqdn" \
+            --output tsv)
+
+          test -n "$FQDN"
+
+          echo "Testing deployed readiness endpoint:"
+          echo "https://$FQDN/ready"
+
+          curl \
+            --fail \
+            --show-error \
+            --silent \
+            --retry 5 \
+            --retry-delay 5 \
+            "https://$FQDN/ready"
+
+          echo
+          echo "Staging readiness check passed."
+
+      # ------------------------------------------------------------
+      # 12. TEST REAL DEPLOYED RAG
+      # ------------------------------------------------------------
+      - name: Smoke test deployed RAG
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          CONTAINER_APP: ${{ vars.AZURE_CONTAINER_APP }}
+        run: |
+          set -euo pipefail
+
+          FQDN=$(az containerapp show \
+            --name "$CONTAINER_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "properties.configuration.ingress.fqdn" \
+            --output tsv)
+
+          test -n "$FQDN"
+
+          echo "Testing deployed RAG endpoint:"
+          echo "https://$FQDN/ask"
+
+          RESPONSE=$(curl \
+            --fail \
+            --show-error \
+            --silent \
+            --retry 3 \
+            --retry-delay 5 \
+            -X POST \
+            "https://$FQDN/ask" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "question": "What concerns do customers have about price?",
+              "top_k": 3
+            }')
+
+          echo "$RESPONSE"
+
+          printf 'Staging smoke test succeeded.\n' \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      # ------------------------------------------------------------
+      # 13. COLLECT CI REPORTS
+      # ------------------------------------------------------------
       - name: Collect reports and logs
         if: always()
         run: |
@@ -199,11 +337,17 @@ jobs:
           if docker container inspect rag-eval >/dev/null 2>&1; then
             docker logs rag-eval > reports/evaluation.log 2>&1
 
-            if ! docker cp rag-eval:/app/reports/evaluation.json reports/evaluation.json; then
+            if ! docker cp \
+              rag-eval:/app/reports/evaluation.json \
+              reports/evaluation.json; then
+
               echo "Evaluation report unavailable. Inspect evaluation.log."
             fi
           fi
 
+      # ------------------------------------------------------------
+      # 14. UPLOAD REPORTS
+      # ------------------------------------------------------------
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -213,6 +357,10 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # ------------------------------------------------------------
+      # 15. CLEANUP TEMPORARY CI CONTAINERS
+      # ------------------------------------------------------------
       - name: Clean up containers
         if: always()
-        run: docker rm -f rag-api rag-eval >/dev/null 2>&1 || true
+        run: |
+          docker rm -f rag-api rag-eval >/dev/null 2>&1 || true
