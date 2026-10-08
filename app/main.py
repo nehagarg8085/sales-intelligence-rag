@@ -5,7 +5,13 @@ from pydantic import BaseModel, Field
 from openai import APITimeoutError, OpenAIError, RateLimitError
 
 from app.rag import answer_question, AnswerGenerationError
+import json
+import logging
+import time
+import uuid
 
+logger = logging.getLogger("sales_rag")
+logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(
     title="Sales Intelligence RAG",
@@ -59,46 +65,146 @@ class AskRequest(BaseModel):
         le=5,
     )
 
+def log_request_failure(
+    request_id: str,
+    request: AskRequest,
+    start_time: float,
+    error: Exception,
+) -> None:
+    total_ms = round(
+        (time.perf_counter() - start_time) * 1000,
+        2,
+    )
+
+    logger.error(
+        json.dumps(
+            {
+                "event": "rag_request_failed",
+                "request_id": request_id,
+                "status": "failure",
+                "total_ms": total_ms,
+                "question_length": len(
+                    request.question
+                ),
+                "top_k": request.top_k,
+                "error_type": type(error).__name__,
+            }
+        )
+    )
+
 
 @app.post("/ask")
 def ask(request: AskRequest):
+    request_id = str(uuid.uuid4())
+    start_time = time.perf_counter()
+
     try:
-        return answer_question(
+        response = answer_question(
             question=request.question,
             top_k=request.top_k,
         )
+        total_ms = round(
+            (time.perf_counter() - start_time) * 1000,
+            2,
+        )
+        metrics = response.get("metrics", {})
+
+        logger.info(
+            json.dumps(
+                {
+                    "event": "rag_request_completed",
+                    "request_id": request_id,
+                    "status": "success",
+                    "total_ms": total_ms,
+                    "question_length": len(request.question),
+                    "top_k": request.top_k,
+                    "retrieval_ms": metrics.get("retrieval_ms"),
+                    "chunks_retrieved": metrics.get(
+                        "chunks_retrieved"
+                    ),
+                    "llm_ms": metrics.get("llm_ms"),
+                    "input_tokens": metrics.get(
+                        "input_tokens"
+                    ),
+                    "output_tokens": metrics.get(
+                        "output_tokens"
+                    ),
+                    "citation_count": len(
+                        response.get("sources", [])
+                    ),
+        
+                }
+            )
+        )
+        return response
 
     except AnswerGenerationError as error:
+        log_request_failure(
+            request_id,
+            request,
+            start_time,
+            error,
+        )
         raise HTTPException(
             status_code=502,
             detail=str(error),
         ) from error
 
     except APITimeoutError as error:
+        log_request_failure(
+            request_id,
+            request,
+            start_time,
+            error,
+        )
         raise HTTPException(
             status_code=504,
             detail="The AI service timed out. Try again.",
         ) from error
 
     except RateLimitError as error:
+        log_request_failure(
+            request_id,
+            request,
+            start_time,
+            error,
+        )
         raise HTTPException(
             status_code=503,
             detail="The AI service is temporarily at capacity. Try again.",
         ) from error
 
     except OpenAIError as error:
+        log_request_failure(
+            request_id,
+            request,
+            start_time,
+            error,
+        )
         raise HTTPException(
             status_code=502,
             detail="The Azure OpenAI request failed. Check its configuration.",
         ) from error
 
     except ValueError as error:
+        log_request_failure(
+            request_id,
+            request,
+            start_time,
+            error,
+        )
         raise HTTPException(
             status_code=422,
             detail=str(error),
         ) from error
 
     except RuntimeError as error:
+        log_request_failure(
+            request_id,
+            request,
+            start_time,
+            error,
+        )
         raise HTTPException(
             status_code=503,
             detail="Check that the index and Azure configuration are ready.",

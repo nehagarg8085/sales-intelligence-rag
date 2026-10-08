@@ -47,10 +47,14 @@ def answer_question(question: str, top_k: int = 3) -> dict:
     if not 1 <= top_k <= 5:
         raise ValueError("top_k must be between 1 and 5.")
 
+    retrieval_started = perf_counter()
+
     matches = semantic_search(
         query=question,
         top_k=top_k,
     )
+
+    retrieval_ms = round((perf_counter() - retrieval_started) * 1000,2,)
 
     result = {
         "question": question,
@@ -58,6 +62,10 @@ def answer_question(question: str, top_k: int = 3) -> dict:
         "status": "insufficient_evidence",
         "sources": [],
         "usage": None,
+        "metrics": {
+            "retrieval_ms": retrieval_ms,
+             "chunks_retrieved": len(matches),
+        },
         "retrieved_sources": [
             {
                 "chunk_id": match["chunk_id"],
@@ -90,6 +98,8 @@ def answer_question(question: str, top_k: int = 3) -> dict:
 
         client, deployment = get_llm()
 
+        llm_started = perf_counter()
+
         completion = client.chat.completions.create(
             model=deployment,
             messages=[
@@ -105,6 +115,21 @@ def answer_question(question: str, top_k: int = 3) -> dict:
             max_completion_tokens=1500,
         )
 
+        llm_ms = round((perf_counter() - llm_started) * 1000,2,)
+
+        usage = completion.usage
+
+        input_tokens = (
+            usage.prompt_tokens
+            if usage
+            else None
+        )
+
+        output_tokens = (
+            usage.completion_tokens
+            if usage
+            else None
+        )
         choice = completion.choices[0]
         message = choice.message
 
@@ -154,6 +179,13 @@ def answer_question(question: str, top_k: int = 3) -> dict:
                 for source_id, source in source_lookup.items()
                 if source_id in cited_ids
             ]
+            result["metrics"].update(
+            {
+                "llm_ms": llm_ms,
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+            }
+)
 
     result["latency_ms"] = round(
         (perf_counter() - started) * 1000,
