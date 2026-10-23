@@ -4,7 +4,8 @@ from time import perf_counter
 
 from app.llm import get_llm
 from app.vector_store import semantic_search
-
+from app.telemetry import tracer
+from app.telemetry import input_tokens_counter, output_tokens_counter
 
 NO_EVIDENCE = (
     "I don't have enough evidence in the provided documents "
@@ -37,8 +38,9 @@ class AnswerGenerationError(Exception):
     pass
 
 
+
 def answer_question(question: str, top_k: int = 3) -> dict:
-    started = perf_counter()
+    total_start = perf_counter()
     question = question.strip()
 
     if len(question) < 3:
@@ -47,25 +49,34 @@ def answer_question(question: str, top_k: int = 3) -> dict:
     if not 1 <= top_k <= 5:
         raise ValueError("top_k must be between 1 and 5.")
 
-    retrieval_started = perf_counter()
+    # 1. Retrieve evidence
+    retrieval_start = perf_counter()
 
-    matches = semantic_search(
-        query=question,
-        top_k=top_k,
+    with tracer.start_as_current_span("semantic_search") as span:
+        span.set_attribute("rag.top_k", top_k)
+
+        matches = semantic_search(
+            query=question,
+            top_k=top_k,
+        )
+
+        span.set_attribute(
+            "rag.chunks_retrieved",
+            len(matches),
+        )
+
+    retrieval_ms = round(
+        (perf_counter() - retrieval_start) * 1000,
+        2,
     )
 
-    retrieval_ms = round((perf_counter() - retrieval_started) * 1000,2,)
-
+    # 2. Prepare the response, even if no evidence exists
     result = {
         "question": question,
         "answer": NO_EVIDENCE,
         "status": "insufficient_evidence",
         "sources": [],
         "usage": None,
-        "metrics": {
-            "retrieval_ms": retrieval_ms,
-             "chunks_retrieved": len(matches),
-        },
         "retrieved_sources": [
             {
                 "chunk_id": match["chunk_id"],
@@ -73,8 +84,18 @@ def answer_question(question: str, top_k: int = 3) -> dict:
             }
             for match in matches
         ],
+        "metrics": {
+            "retrieval_ms": retrieval_ms,
+            "llm_ms": 0.0,
+            "total_ms": None,
+            "top_k": top_k,
+            "chunks_retrieved": len(matches),
+            "input_tokens": 0,
+            "output_tokens": 0,
+        },
     }
 
+    # 3. Call the LLM if chunks were retrieved
     if matches:
         source_lookup = {}
 
@@ -97,39 +118,69 @@ def answer_question(question: str, top_k: int = 3) -> dict:
         )
 
         client, deployment = get_llm()
+        llm_start = perf_counter()
 
-        llm_started = perf_counter()
+        with tracer.start_as_current_span("azure_openai") as span:
+            span.set_attribute(
+                "gen_ai.request.model",
+                deployment,
+            )
 
-        completion = client.chat.completions.create(
-            model=deployment,
-            messages=[
-                {
-                    "role": "system",
-                    "content": SYSTEM_PROMPT,
-                },
-                {
-                    "role": "user",
-                    "content": request_content,
-                },
-            ],
-            max_completion_tokens=1500,
+            completion = client.chat.completions.create(
+                model=deployment,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": SYSTEM_PROMPT,
+                    },
+                    {
+                        "role": "user",
+                        "content": request_content,
+                    },
+                ],
+                max_completion_tokens=1500,
+            )
+
+            usage = completion.usage
+
+            input_tokens = (
+                usage.prompt_tokens if usage else None
+            )
+            output_tokens = (
+                usage.completion_tokens if usage else None
+            )
+
+            if input_tokens is not None:
+                span.set_attribute(
+                    "gen_ai.usage.input_tokens",
+                    input_tokens,
+                )
+                input_tokens_counter.add(input_tokens)
+
+            if output_tokens is not None:
+                span.set_attribute(
+                    "gen_ai.usage.output_tokens",
+                    output_tokens,
+                )
+                output_tokens_counter.add(output_tokens)
+
+        llm_ms = round(
+            (perf_counter() - llm_start) * 1000,
+            2,
         )
 
-        llm_ms = round((perf_counter() - llm_started) * 1000,2,)
+        result["metrics"]["llm_ms"] = llm_ms
+        result["metrics"]["input_tokens"] = input_tokens
+        result["metrics"]["output_tokens"] = output_tokens
 
-        usage = completion.usage
+        if usage:
+            result["usage"] = {
+                "prompt_tokens": usage.prompt_tokens,
+                "completion_tokens": usage.completion_tokens,
+                "total_tokens": usage.total_tokens,
+            }
 
-        input_tokens = (
-            usage.prompt_tokens
-            if usage
-            else None
-        )
-
-        output_tokens = (
-            usage.completion_tokens
-            if usage
-            else None
-        )
+        # 4. Validate the generated answer
         choice = completion.choices[0]
         message = choice.message
 
@@ -146,15 +197,11 @@ def answer_question(question: str, top_k: int = 3) -> dict:
         answer = (message.content or "").strip()
 
         if not answer:
-            raise AnswerGenerationError("The model returned an empty answer.")
+            raise AnswerGenerationError(
+                "The model returned an empty answer."
+            )
 
-        if completion.usage:
-            result["usage"] = {
-                "prompt_tokens": completion.usage.prompt_tokens,
-                "completion_tokens": completion.usage.completion_tokens,
-                "total_tokens": completion.usage.total_tokens,
-            }
-
+        # 5. Update answer only if sufficient evidence exists
         if answer != NO_EVIDENCE:
             cited_ids = set(
                 re.findall(r"\[(S\d+)\]", answer)
@@ -179,17 +226,16 @@ def answer_question(question: str, top_k: int = 3) -> dict:
                 for source_id, source in source_lookup.items()
                 if source_id in cited_ids
             ]
-            result["metrics"].update(
-            {
-                "llm_ms": llm_ms,
-                "input_tokens": input_tokens,
-                "output_tokens": output_tokens,
-            }
-)
 
-    result["latency_ms"] = round(
-        (perf_counter() - started) * 1000,
+    # 6. Record total latency for both answered and abstained requests
+    total_ms = round(
+        (perf_counter() - total_start) * 1000,
         2,
     )
+
+    result["metrics"]["total_ms"] = total_ms
+
+    # Keep backward compatibility with existing callers
+    result["latency_ms"] = total_ms
 
     return result

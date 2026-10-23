@@ -9,7 +9,8 @@ from pathlib import Path
 from app.llm import get_llm
 from app.rag import answer_question, NO_EVIDENCE
 from app.vector_store import load_chunks, CHUNKS_PATH
-
+from statistics import mean
+from app.vector_store import semantic_search
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CASES_PATH = PROJECT_ROOT / "evals" / "cases.json"
@@ -131,6 +132,108 @@ def judge_answer(case: dict, response: dict) -> dict:
     return review
 
 
+RETRIEVAL_K_VALUES = (1, 3, 5)
+
+def benchmark_retrieval(case: dict) -> dict:
+    """
+    Evaluate document-level retrieval at k=1, 3, 5.
+
+    Uses the same ranked search results for every cutoff.
+    Does not call the answer-generation LLM.
+    """
+
+    if not case["answerable"]:
+        return {
+            "id": case["id"],
+            "answerable": False,
+            "scores": None,
+        }
+
+    expected_files = set(case["expected_files"])
+
+    matches = semantic_search(
+        query=case["question"],
+        top_k=max(RETRIEVAL_K_VALUES),
+    )
+
+    scores = {}
+
+    for k in RETRIEVAL_K_VALUES:
+        top_matches = matches[:k]
+
+        retrieved_files = {
+            match["metadata"]["filename"]
+            for match in top_matches
+        }
+
+        relevant_found = (
+            expected_files & retrieved_files
+        )
+
+        recall = (
+            len(relevant_found)
+            / len(expected_files)
+        )
+
+        scores[f"recall_at_{k}"] = recall
+        scores[f"hit_at_{k}"] = int(
+            len(relevant_found) > 0
+        )
+
+    return {
+        "id": case["id"],
+        "answerable": True,
+        "expected_files": sorted(expected_files),
+        "retrieved": [
+            {
+                "rank": index,
+                "chunk_id": match["chunk_id"],
+                "filename": match["metadata"]["filename"],
+                "similarity": match["similarity"],
+            }
+            for index, match in enumerate(matches, start=1)
+        ],
+        "scores": scores,
+    }
+
+def summarize_retrieval(benchmark_rows: list) -> dict:
+    summary = {}
+
+    answerable_rows = [
+        row
+        for row in benchmark_rows
+        if row["answerable"]
+    ]
+
+    for k in RETRIEVAL_K_VALUES:
+        recall_values = [
+            row["scores"][f"recall_at_{k}"]
+            for row in answerable_rows
+        ]
+
+        hit_values = [
+            row["scores"][f"hit_at_{k}"]
+            for row in answerable_rows
+        ]
+
+        summary[f"mean_recall_at_{k}"] = (
+            mean(recall_values)
+            if recall_values
+            else None
+        )
+
+        summary[f"hit_rate_at_{k}"] = (
+            mean(hit_values)
+            if hit_values
+            else None
+        )
+
+    summary["answerable_questions"] = len(
+        answerable_rows
+    )
+
+    return summary
+
 def evaluate_case(case: dict, chunks_by_id: dict) -> dict:
     row = {
         "id": case["id"],
@@ -230,6 +333,23 @@ def main() -> int:
 
     rows = []
 
+    print("\nRunning retrieval benchmark...")
+
+    benchmark_rows = [
+        benchmark_retrieval(case)
+        for case in cases
+    ]
+
+    retrieval_summary = summarize_retrieval(
+        benchmark_rows
+    )
+
+    print(
+        json.dumps(
+            retrieval_summary,
+            indent=2,
+        )
+)
     for case in cases:
         print(f"Evaluating {case['id']}...", flush=True)
         row = evaluate_case(case, chunks_by_id)
@@ -253,6 +373,8 @@ def main() -> int:
         "total": len(rows),
         "gate_passed": gate_passed,
         "results": rows,
+        "retrieval_summary": retrieval_summary,
+        "retrieval_benchmarks": benchmark_rows,
     }
 
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)

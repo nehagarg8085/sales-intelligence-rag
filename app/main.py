@@ -1,9 +1,11 @@
-from fastapi import FastAPI, HTTPException
+from app.telemetry import setup_telemetry, tracer, request_counter, request_duration
 
+setup_telemetry()
+from fastapi import FastAPI, HTTPException
+from app.admission import admission_slot, ServerBusyError
 from app.document_loader import load_documents
 from pydantic import BaseModel, Field
 from openai import APITimeoutError, OpenAIError, RateLimitError
-
 from app.rag import answer_question, AnswerGenerationError
 import json
 import logging
@@ -99,14 +101,26 @@ def ask(request: AskRequest):
     start_time = time.perf_counter()
 
     try:
-        response = answer_question(
-            question=request.question,
-            top_k=request.top_k,
-        )
-        total_ms = round(
-            (time.perf_counter() - start_time) * 1000,
-            2,
-        )
+        with tracer.start_as_current_span("rag_request"):
+
+            logger.info("RAG request started")
+
+            with admission_slot():
+                response = answer_question(
+                    question=request.question,
+                    top_k=request.top_k,
+                )
+
+            request_counter.add(1)
+
+            total_ms = round(
+                (time.perf_counter() - start_time) * 1000,
+                2,
+            )
+            request_duration.record(total_ms)
+
+            logger.info("RAG request completed")
+        
         metrics = response.get("metrics", {})
 
         logger.info(
@@ -137,6 +151,16 @@ def ask(request: AskRequest):
             )
         )
         return response
+
+    except ServerBusyError as error:
+        log_request_failure(
+            request_id, request, start_time, error
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Server busy. Please retry later.",
+            headers={"Retry-After": "5"},
+        ) from error
 
     except AnswerGenerationError as error:
         log_request_failure(

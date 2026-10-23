@@ -1,5 +1,5 @@
 {
-  "run_at_utc": "2026-10-01T08:54:53.581608+00:00",
+  "run_at_utc": "2026-10-21T07:34:26.545495+00:00",
   "dataset_sha256": "0903a095eabf7331d282ff26e929387cc43eb8f6656c1cd641ccd9e52492be65",
   "chunks_sha256": "9bd86830f434b3de628e33f6b8c9973899a4629349eba7e536cc518bf3bb7979",
   "passed": 4,
@@ -12,7 +12,7 @@
       "passed": true,
       "response": {
         "question": "What fails when an Orion pilot customer exports a report using a custom date range?",
-        "answer": "Exporting sales reports as CSV fails when the customer selects a custom date range; the report still displays on screen. [S1]",
+        "answer": "Exporting sales reports as CSV fails after selecting a custom date range, while the report still displays on screen [S1].",
         "status": "answered",
         "sources": [
           {
@@ -24,8 +24,15 @@
         ],
         "usage": {
           "prompt_tokens": 295,
-          "completion_tokens": 30,
-          "total_tokens": 325
+          "completion_tokens": 28,
+          "total_tokens": 323
+        },
+        "metrics": {
+          "retrieval_ms": 20.21,
+          "chunks_retrieved": 1,
+          "llm_ms": 1951.55,
+          "input_tokens": 295,
+          "output_tokens": 28
         },
         "retrieved_sources": [
           {
@@ -33,15 +40,15 @@
             "filename": "eval_orion_complaint.txt"
           }
         ],
-        "latency_ms": 2596.71
+        "latency_ms": 2040.63
       },
       "document_recall_at_k": 1.0,
       "judge": {
         "grounded": true,
         "complete": true,
-        "reason": "The answer matches the cited excerpt: exporting the sales report as CSV fails after selecting a custom date range, while the report still displays on screen. It directly addresses the question and includes the expected point.",
+        "reason": "The answer matches the source excerpt: CSV export of the sales report fails after a custom date range is selected, and the report still displays on screen.",
         "deployment": "mini-model",
-        "total_tokens": 403
+        "total_tokens": 392
       },
       "checks": {
         "retrieval": true,
@@ -57,7 +64,7 @@
       "passed": true,
       "response": {
         "question": "In the Orion usability study, how many participants could not locate the CSV export button?",
-        "answer": "Six participants could not locate the CSV export button. [S1]",
+        "answer": "Six of the eight participants could not locate the CSV export button [S1].",
         "status": "answered",
         "sources": [
           {
@@ -69,8 +76,15 @@
         ],
         "usage": {
           "prompt_tokens": 304,
-          "completion_tokens": 17,
-          "total_tokens": 321
+          "completion_tokens": 19,
+          "total_tokens": 323
+        },
+        "metrics": {
+          "retrieval_ms": 36.52,
+          "chunks_retrieved": 1,
+          "llm_ms": 1251.23,
+          "input_tokens": 304,
+          "output_tokens": 19
         },
         "retrieved_sources": [
           {
@@ -78,15 +92,15 @@
             "filename": "eval_orion_ux.txt"
           }
         ],
-        "latency_ms": 1553.19
+        "latency_ms": 1287.89
       },
       "document_recall_at_k": 1.0,
       "judge": {
         "grounded": true,
         "complete": true,
-        "reason": "The source explicitly says six of the eight participants could not locate the CSV export button, which matches the answer and directly addresses the question.",
+        "reason": "The answer matches the cited excerpt exactly: six of the eight participants could not locate the CSV export button, and it directly answers the question.",
         "deployment": "mini-model",
-        "total_tokens": 384
+        "total_tokens": 388
       },
       "checks": {
         "retrieval": true,
@@ -102,7 +116,7 @@
       "passed": true,
       "response": {
         "question": "What feature did Orion participant P01 request, and why?",
-        "answer": "Orion participant P01 requested **saved report filters** because they wanted to **avoid selecting the same filters every morning** [S1].",
+        "answer": "Orion participant P01 requested **saved report filters** so they could **avoid selecting the same filters every morning** [S1].",
         "status": "answered",
         "sources": [
           {
@@ -114,8 +128,15 @@
         ],
         "usage": {
           "prompt_tokens": 288,
-          "completion_tokens": 31,
-          "total_tokens": 319
+          "completion_tokens": 30,
+          "total_tokens": 318
+        },
+        "metrics": {
+          "retrieval_ms": 22.64,
+          "chunks_retrieved": 1,
+          "llm_ms": 1291.1,
+          "input_tokens": 288,
+          "output_tokens": 30
         },
         "retrieved_sources": [
           {
@@ -123,15 +144,15 @@
             "filename": "eval_orion_interview.txt"
           }
         ],
-        "latency_ms": 1614.88
+        "latency_ms": 1313.79
       },
       "document_recall_at_k": 1.0,
       "judge": {
         "grounded": true,
         "complete": true,
-        "reason": "The answer matches the cited excerpt: P01 requested saved report filters and wanted to avoid selecting the same filters every morning. It directly addresses both expected points.",
+        "reason": "The answer matches the cited excerpt and includes both expected points: P01 requested saved report filters and wanted to avoid selecting the same filters every morning.",
         "deployment": "mini-model",
-        "total_tokens": 395
+        "total_tokens": 392
       },
       "checks": {
         "retrieval": true,
@@ -155,6 +176,10 @@
           "completion_tokens": 17,
           "total_tokens": 488
         },
+        "metrics": {
+          "retrieval_ms": 36.81,
+          "chunks_retrieved": 3
+        },
         "retrieved_sources": [
           {
             "chunk_id": "eval_orion_complaint::chunk-0000",
@@ -169,12 +194,169 @@
             "filename": "eval_orion_interview.txt"
           }
         ],
-        "latency_ms": 1088.33
+        "latency_ms": 1128.11
       },
       "checks": {
         "abstention": true,
         "no_citations": true
       }
+    }
+  ],
+  "retrieval_summary": {
+    "mean_recall_at_1": 1.0,
+    "hit_rate_at_1": 1,
+    "mean_recall_at_3": 1.0,
+    "hit_rate_at_3": 1,
+    "mean_recall_at_5": 1.0,
+    "hit_rate_at_5": 1,
+    "answerable_questions": 3
+  },
+  "retrieval_benchmarks": [
+    {
+      "id": "orion_complaint",
+      "answerable": true,
+      "expected_files": [
+        "eval_orion_complaint.txt"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "chunk_id": "eval_orion_complaint::chunk-0000",
+          "filename": "eval_orion_complaint.txt",
+          "similarity": 0.6844154596328735
+        },
+        {
+          "rank": 2,
+          "chunk_id": "eval_orion_interview::chunk-0000",
+          "filename": "eval_orion_interview.txt",
+          "similarity": 0.45451653003692627
+        },
+        {
+          "rank": 3,
+          "chunk_id": "eval_orion_ux::chunk-0000",
+          "filename": "eval_orion_ux.txt",
+          "similarity": 0.4123650789260864
+        },
+        {
+          "rank": 4,
+          "chunk_id": "ux_research_001::chunk-0000",
+          "filename": "ux_research_001.txt",
+          "similarity": 0.19804614782333374
+        },
+        {
+          "rank": 5,
+          "chunk_id": "user_interview_001::chunk-0000",
+          "filename": "user_interview_001.txt",
+          "similarity": 0.16504746675491333
+        }
+      ],
+      "scores": {
+        "recall_at_1": 1.0,
+        "hit_at_1": 1,
+        "recall_at_3": 1.0,
+        "hit_at_3": 1,
+        "recall_at_5": 1.0,
+        "hit_at_5": 1
+      }
+    },
+    {
+      "id": "orion_ux",
+      "answerable": true,
+      "expected_files": [
+        "eval_orion_ux.txt"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "chunk_id": "eval_orion_ux::chunk-0000",
+          "filename": "eval_orion_ux.txt",
+          "similarity": 0.6850104928016663
+        },
+        {
+          "rank": 2,
+          "chunk_id": "eval_orion_complaint::chunk-0000",
+          "filename": "eval_orion_complaint.txt",
+          "similarity": 0.5193175673484802
+        },
+        {
+          "rank": 3,
+          "chunk_id": "eval_orion_interview::chunk-0000",
+          "filename": "eval_orion_interview.txt",
+          "similarity": 0.44434404373168945
+        },
+        {
+          "rank": 4,
+          "chunk_id": "user_interview_001::chunk-0000",
+          "filename": "user_interview_001.txt",
+          "similarity": 0.2760578393936157
+        },
+        {
+          "rank": 5,
+          "chunk_id": "ux_research_001::chunk-0000",
+          "filename": "ux_research_001.txt",
+          "similarity": 0.23998910188674927
+        }
+      ],
+      "scores": {
+        "recall_at_1": 1.0,
+        "hit_at_1": 1,
+        "recall_at_3": 1.0,
+        "hit_at_3": 1,
+        "recall_at_5": 1.0,
+        "hit_at_5": 1
+      }
+    },
+    {
+      "id": "orion_interview",
+      "answerable": true,
+      "expected_files": [
+        "eval_orion_interview.txt"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "chunk_id": "eval_orion_interview::chunk-0000",
+          "filename": "eval_orion_interview.txt",
+          "similarity": 0.5738259553909302
+        },
+        {
+          "rank": 2,
+          "chunk_id": "eval_orion_complaint::chunk-0000",
+          "filename": "eval_orion_complaint.txt",
+          "similarity": 0.43631255626678467
+        },
+        {
+          "rank": 3,
+          "chunk_id": "eval_orion_ux::chunk-0000",
+          "filename": "eval_orion_ux.txt",
+          "similarity": 0.4346311092376709
+        },
+        {
+          "rank": 4,
+          "chunk_id": "user_interview_001::chunk-0000",
+          "filename": "user_interview_001.txt",
+          "similarity": 0.16614305973052979
+        },
+        {
+          "rank": 5,
+          "chunk_id": "ux_research_001::chunk-0000",
+          "filename": "ux_research_001.txt",
+          "similarity": 0.07864505052566528
+        }
+      ],
+      "scores": {
+        "recall_at_1": 1.0,
+        "hit_at_1": 1,
+        "recall_at_3": 1.0,
+        "hit_at_3": 1,
+        "recall_at_5": 1.0,
+        "hit_at_5": 1
+      }
+    },
+    {
+      "id": "orion_missing_revenue",
+      "answerable": false,
+      "scores": null
     }
   ]
 }
