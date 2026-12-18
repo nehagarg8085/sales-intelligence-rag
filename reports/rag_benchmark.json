@@ -1,0 +1,280 @@
+{
+  "run_at_utc": "2026-10-22T06:48:10.936635+00:00",
+  "summary": {
+    "top_k_5": {
+      "total_cases": 4,
+      "pass_rate": 1.0,
+      "mean_document_recall": 1.0,
+      "mean_total_ms": 2654.43,
+      "mean_retrieval_ms": 89.81,
+      "mean_llm_ms": 2553.08,
+      "mean_input_tokens": 849.25,
+      "mean_output_tokens": 24.25
+    },
+    "top_k_3": {
+      "total_cases": 4,
+      "pass_rate": 1.0,
+      "mean_document_recall": 1.0,
+      "mean_total_ms": 3461.22,
+      "mean_retrieval_ms": 36.9,
+      "mean_llm_ms": 3424.24,
+      "mean_input_tokens": 471,
+      "mean_output_tokens": 25
+    },
+    "top_k_1": {
+      "total_cases": 4,
+      "pass_rate": 1.0,
+      "mean_document_recall": 1.0,
+      "mean_total_ms": 3642.73,
+      "mean_retrieval_ms": 38.11,
+      "mean_llm_ms": 3604.55,
+      "mean_input_tokens": 295.25,
+      "mean_output_tokens": 24.5
+    }
+  },
+  "results": [
+    {
+      "id": "orion_complaint",
+      "answerable": true,
+      "top_k": 5,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 2806.05,
+      "retrieval_ms": 247.01,
+      "llm_ms": 2513.18,
+      "input_tokens": 873,
+      "output_tokens": 38,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_complaint",
+      "answerable": true,
+      "top_k": 3,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 1790.84,
+      "retrieval_ms": 34.87,
+      "llm_ms": 1755.88,
+      "input_tokens": 472,
+      "output_tokens": 36,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_complaint",
+      "answerable": true,
+      "top_k": 1,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 1552.71,
+      "retrieval_ms": 39.08,
+      "llm_ms": 1513.57,
+      "input_tokens": 295,
+      "output_tokens": 30,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_ux",
+      "answerable": true,
+      "top_k": 5,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 1039.55,
+      "retrieval_ms": 37.55,
+      "llm_ms": 1001.88,
+      "input_tokens": 874,
+      "output_tokens": 16,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_ux",
+      "answerable": true,
+      "top_k": 3,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 1328.08,
+      "retrieval_ms": 37.96,
+      "llm_ms": 1290.04,
+      "input_tokens": 473,
+      "output_tokens": 17,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_ux",
+      "answerable": true,
+      "top_k": 1,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 1124.4,
+      "retrieval_ms": 37.66,
+      "llm_ms": 1086.67,
+      "input_tokens": 304,
+      "output_tokens": 19,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_interview",
+      "answerable": true,
+      "top_k": 5,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 1306.95,
+      "retrieval_ms": 37.32,
+      "llm_ms": 1269.53,
+      "input_tokens": 869,
+      "output_tokens": 26,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_interview",
+      "answerable": true,
+      "top_k": 3,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 4685.04,
+      "retrieval_ms": 37.3,
+      "llm_ms": 4647.65,
+      "input_tokens": 468,
+      "output_tokens": 30,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_interview",
+      "answerable": true,
+      "top_k": 1,
+      "passed": true,
+      "checks": {
+        "retrieval": true,
+        "answered": true,
+        "citations": true,
+        "grounded": true,
+        "complete": true
+      },
+      "document_recall_at_k": 1.0,
+      "total_ms": 5682.42,
+      "retrieval_ms": 36.82,
+      "llm_ms": 5645.5,
+      "input_tokens": 288,
+      "output_tokens": 32,
+      "status": "answered",
+      "error": null
+    },
+    {
+      "id": "orion_missing_revenue",
+      "answerable": false,
+      "top_k": 5,
+      "passed": true,
+      "checks": {
+        "abstention": true,
+        "no_citations": true
+      },
+      "document_recall_at_k": null,
+      "total_ms": 5465.17,
+      "retrieval_ms": 37.38,
+      "llm_ms": 5427.72,
+      "input_tokens": 781,
+      "output_tokens": 17,
+      "status": "insufficient_evidence",
+      "error": null
+    },
+    {
+      "id": "orion_missing_revenue",
+      "answerable": false,
+      "top_k": 3,
+      "passed": true,
+      "checks": {
+        "abstention": true,
+        "no_citations": true
+      },
+      "document_recall_at_k": null,
+      "total_ms": 6040.94,
+      "retrieval_ms": 37.46,
+      "llm_ms": 6003.4,
+      "input_tokens": 471,
+      "output_tokens": 17,
+      "status": "insufficient_evidence",
+      "error": null
+    },
+    {
+      "id": "orion_missing_revenue",
+      "answerable": false,
+      "top_k": 1,
+      "passed": true,
+      "checks": {
+        "abstention": true,
+        "no_citations": true
+      },
+      "document_recall_at_k": null,
+      "total_ms": 6211.4,
+      "retrieval_ms": 38.87,
+      "llm_ms": 6172.46,
+      "input_tokens": 294,
+      "output_tokens": 17,
+      "status": "insufficient_evidence",
+      "error": null
+    }
+  ]
+}

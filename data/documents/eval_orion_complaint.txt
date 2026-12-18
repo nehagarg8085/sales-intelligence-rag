@@ -1,0 +1,5 @@
+Synthetic Medallia complaint for the fictional Orion pilot.
+
+A customer reports that exporting sales reports as CSV fails after selecting
+a custom date range. The customer can still view the report on screen.
+No revenue figures are provided.

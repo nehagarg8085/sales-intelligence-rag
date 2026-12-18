@@ -1,0 +1,47 @@
+[
+    {
+      "id": "orion_complaint",
+      "question": "What fails when an Orion pilot customer exports a report using a custom date range?",
+      "answerable": true,
+      "top_k": 1,
+      "expected_files": [
+        "eval_orion_complaint.txt"
+      ],
+      "expected_points": [
+        "Exporting the sales report as CSV fails after selecting a custom date range."
+      ]
+    },
+    {
+      "id": "orion_ux",
+      "question": "In the Orion usability study, how many participants could not locate the CSV export button?",
+      "answerable": true,
+      "top_k": 1,
+      "expected_files": [
+        "eval_orion_ux.txt"
+      ],
+      "expected_points": [
+        "Six out of eight participants could not locate the CSV export button."
+      ]
+    },
+    {
+      "id": "orion_interview",
+      "question": "What feature did Orion participant P01 request, and why?",
+      "answerable": true,
+      "top_k": 1,
+      "expected_files": [
+        "eval_orion_interview.txt"
+      ],
+      "expected_points": [
+        "Participant P01 requested saved report filters.",
+        "The participant wants to avoid selecting the same filters every morning."
+      ]
+    },
+    {
+      "id": "orion_missing_revenue",
+      "question": "What was the Orion pilot's exact sales revenue in July 2026?",
+      "answerable": false,
+      "top_k": 3,
+      "expected_files": [],
+      "expected_points": []
+    }
+  ]

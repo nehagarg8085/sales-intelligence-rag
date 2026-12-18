@@ -1,0 +1,48 @@
+[
+    {
+        "id": "complaint-counts",
+        "question": "How many complaint records are in each category?",
+        "expected_tools": [
+            "get_complaint_counts"
+        ],
+        "expected_facts": [
+            "camera",
+            "4",
+            "battery",
+            "2",
+            "pricing"
+        ],
+        "check_facts": true
+    },
+    {
+        "id": "qualitative-feedback",
+        "question": "What does the UX research say about Phone Pro camera quality?",
+        "expected_tools": [
+            "search_feedback"
+        ],
+        "expected_facts": [],
+        "check_facts": false
+    },
+    {
+        "id": "combined-investigation",
+        "question": "Which Phone Pro complaint categories have the most reports, and what does UX research say about them?",
+        "expected_tools": [
+            "get_complaint_counts",
+            "search_feedback"
+        ],
+        "expected_facts": [
+            "camera",
+            "4"
+        ],
+        "check_facts": true
+    },
+    {
+        "id": "unsupported-topic",
+        "question": "What are the verified customer complaint counts for trip history?",
+        "expected_tools": [
+            "get_complaint_counts"
+        ],
+        "expected_facts": [],
+        "check_facts": false
+    }
+]
