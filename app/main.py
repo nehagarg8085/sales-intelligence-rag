@@ -11,6 +11,8 @@ import json
 import logging
 import time
 import uuid
+from app.grocery.api import app as grocery_app
+
 
 logger = logging.getLogger("sales_rag")
 logging.basicConfig(level=logging.INFO)
@@ -233,3 +235,5 @@ def ask(request: AskRequest):
             status_code=503,
             detail="Check that the index and Azure configuration are ready.",
         ) from error
+    
+app.mount("/grocery", grocery_app)

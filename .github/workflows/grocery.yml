@@ -1,0 +1,39 @@
+name: Grocery checks and manual staging deploy
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-grocery.txt && pip check
+      - run: python -m unittest discover -v -s app/grocery -t .
+      - run: docker build -f Dockerfile.grocery -t sales-test .
+  deploy:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    environment: staging
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: |
+          printf '%s' "$SETTINGS" > "$CONFIG"
+          bash infra/grocery/deploy.sh
+        env:
+          RG: ${{ vars.RG }}
+          ACR: ${{ vars.ACR }}
+          TAG: ${{ github.sha }}
+          CONFIG: /tmp/sales.json
+          SETTINGS: ${{ vars.GROCERY_SETTINGS }}

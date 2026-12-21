@@ -1,0 +1,12 @@
+*
+!requirements-grocery.txt
+!app/
+app/*
+!app/__init__.py
+!app/admission.py
+!app/context_manager.py
+!app/agent_trace.py
+!app/telemetry.py
+!app/grocery/
+**/__pycache__
+**/.env*

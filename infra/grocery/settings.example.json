@@ -1,0 +1,25 @@
+{
+  "location": "northeurope",
+  "environmentId": "/subscriptions/.../resourceGroups/.../providers/Microsoft.App/managedEnvironments/cae-sales-rag-staging",
+  "apiIdentity": "/subscriptions/.../resourceGroups/.../providers/Microsoft.ManagedIdentity/userAssignedIdentities/sales-api",
+  "jobIdentity": "/subscriptions/.../resourceGroups/.../providers/Microsoft.ManagedIdentity/userAssignedIdentities/sales-job",
+  "vault": "https://YOUR-VAULT.vault.azure.net",
+  "common": {
+    "GROCERY_BLOB_URL": "https://ACCOUNT.blob.core.windows.net",
+    "GROCERY_CONTAINER": "sales-models"
+  },
+  "api": {
+    "AZURE_CLIENT_ID": "API-IDENTITY-CLIENT-ID",
+    "AZURE_OPENAI_ENDPOINT": "https://RESOURCE.openai.azure.com",
+    "AZURE_OPENAI_DEPLOYMENT": "DEPLOYMENT-NAME"
+  },
+  "job": {
+    "AZURE_CLIENT_ID": "JOB-IDENTITY-CLIENT-ID",
+    "SF_ACCOUNT": "ORG-ACCOUNT",
+    "SF_WAREHOUSE": "ANALYTICS",
+    "SF_DATABASE": "SALES",
+    "SF_SCHEMA": "ANALYTICS",
+    "SF_ROLE": "SALES_READER",
+    "SF_USER": "SVC_SALES"
+  }
+}

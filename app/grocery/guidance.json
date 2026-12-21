@@ -1,0 +1,8 @@
+[
+ {"id":"promo-01","topic":"promotions","text":"Promotion scenarios compare forecast units under different calendars. They cannot establish causal lift or profitability. Scenario revenue needs new selling prices."},
+ {"id":"promo-02","topic":"promotions","text":"Weekend-only promotions apply on Saturday and Sunday in the seven-day horizon. No promotions removes every scheduled promotional day."},
+ {"id":"error-01","topic":"accuracy","text":"Compare daily mean absolute error on the last two held-out weeks against the repeating-week baseline. Lower MAE means fewer units of error per day."},
+ {"id":"error-02","topic":"accuracy","text":"WAPE divides the sum of absolute forecast errors by total recorded units. WAPE is undefined when all actual sales are zero."},
+ {"id":"risk-01","topic":"limitations","text":"Stockouts can hide demand. Check shelf availability and replenishment logs before treating low sales as low demand."},
+ {"id":"risk-02","topic":"limitations","text":"Christmas and other holiday effects, competitor actions and retailer substitution are absent from this model. Review unusual periods separately."}
+]
