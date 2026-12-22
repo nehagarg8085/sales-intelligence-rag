@@ -4,7 +4,7 @@ import json, os, re
 from typing import TypedDict
 from langgraph.graph import START, END, StateGraph
 from .tools import tool_schema, compare_sales
-
+from .usage import Usage
 from .retrieval import retrieve
 
 GUIDE = ("promotions", "accuracy", "limitations")
@@ -34,7 +34,7 @@ def client():
     )
 
 
-def ask_ai(history, ms):
+def ask_ai(history, ms, *, usage=None):
     guidance = {
         "type": "function",
         "name": "read_guidance",
@@ -48,7 +48,7 @@ def ask_ai(history, ms):
         "strict": True,
     }
     with client() as llm:
-        r = llm.responses.create(
+        r = (usage or Usage()).create(llm.responses.create,
             model=os.environ["AZURE_OPENAI_DEPLOYMENT"],
             instructions=INSTRUCTIONS,
             input=history,
@@ -104,12 +104,52 @@ def demo_decide(question, ms):
         for s in scenarios
     ] + [("read_guidance", {"topic": topic})]
 
+def model_output(entry):
+
+    # Check whether optimization is enabled
+    if os.getenv("GROCERY_COMPACT_CONTEXT", "0") != "1":
+        return json.dumps(entry)
+
+    # Apply tool-specific optimization
+    if entry["tool"] == "compare_sales":
+
+        data = entry["data"]
+
+        rows = []
+
+        # Remove unnecessary source identifiers
+        for row in data["rows"]:
+
+            new_row = {}
+
+            for key, value in row.items():
+                if key != "source_id":
+                    new_row[key] = value
+
+            rows.append(new_row)
+
+        # Preserve original evidence
+        entry = {
+            **entry,
+            "data": {
+                **data,
+                "rows": rows
+            }
+        }
+
+    # Serialize compact JSON
+    return json.dumps(
+        entry,
+        ensure_ascii=False,
+        separators=(",", ":")
+    )
 
 def investigate(question, ms, mode, decide=None):
     from .api import Comparison
     from app.agent_trace import AgentTrace
     from app.context_manager import ContextManager
 
+    usage = Usage()
     trace = AgentTrace()
     context = ContextManager(max_chars=2400)
 
@@ -124,8 +164,12 @@ def investigate(question, ms, mode, decide=None):
                 name, args = demo[idx]
                 return {"pending": [(name, json.dumps(args), str(idx))]}
             return {"pending": [], "text": ""}
+        
         try:
-            outputs, text = decide(s["history"], ms)
+            if decide is ask_ai:
+                outputs, text = ask_ai(s["history"], ms, usage=usage)
+            else:
+               outputs, text = decide(s["history"], ms)
             calls = [
                 (x.name, x.arguments, x.call_id)
                 for x in outputs
@@ -174,7 +218,7 @@ def investigate(question, ms, mode, decide=None):
                 {
                     "type": "function_call_output",
                     "call_id": cid,
-                    "output": json.dumps(entry),
+                    "output": model_output(entry),
                 }
             ],
         }
@@ -241,7 +285,7 @@ def investigate(question, ms, mode, decide=None):
                 answer=answer,
                 evidence=evidence,
                 trace=s["trace"],
-                metrics=trace.summary(),
+                metrics={**trace.summary(), **usage.summary()},
             )
         }
 

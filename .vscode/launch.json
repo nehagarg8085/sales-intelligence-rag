@@ -23,8 +23,10 @@
             "cwd": "${workspaceFolder}",
             "env": {
                 "GROCERY_MODE": "demo",
-                "GROCERY_USE_GENAI": "0"
+                "GROCERY_USE_GENAI": "1",
+                "GROCERY_COMPACT_CONTEXT": "1"
             },
+            "envFile": "${workspaceFolder}/.env",
             "console": "integratedTerminal",
             "justMyCode": true
         }
