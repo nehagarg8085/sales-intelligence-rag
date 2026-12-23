@@ -6,6 +6,8 @@ from langgraph.graph import START, END, StateGraph
 from .tools import tool_schema, compare_sales
 from .usage import Usage
 from .retrieval import retrieve
+from time import perf_counter
+from app.tool_result import ToolResult
 
 GUIDE = ("promotions", "accuracy", "limitations")
 INSTRUCTIONS = """You are a sales planner. Work only on the supplied seven-day forecasts.
@@ -183,6 +185,14 @@ def investigate(question, ms, mode, decide=None):
 
     def execute(s):
         name, raw, cid = s["pending"][0]
+        started = perf_counter()
+        trace.record_tool(name)
+        result = ToolResult(
+            tool_name=name,
+            status="error",
+            error="tool_error"
+        )
+
         try:
             a = json.loads(raw)
             if not isinstance(a, dict):
@@ -190,6 +200,7 @@ def investigate(question, ms, mode, decide=None):
             signature = json.dumps([name, a], sort_keys=True)
             if signature in s["seen"]:
                 raise ValueError()
+
             if name == "compare_sales":
                 if set(a) != {"sku", "retailers", "scenario"}:
                     raise ValueError()
@@ -205,8 +216,21 @@ def investigate(question, ms, mode, decide=None):
                 payload = {"topic": topic, "source_id": doc["id"], "excerpt": excerpt}
             else:
                 raise ValueError()
+            result.source_ids = (
+                    [row["source_id"] for row in payload["rows"]]
+                    if name == "compare_sales"
+                    else [payload["source_id"]]
+                )
+            result.status = "success"
+            result.error = None
         except (KeyError, TypeError, ValueError):
+            result.error = "invalid_tool"
             return {"status": "invalid_tool", "pending": []}
+        finally:
+            result.latency_ms = round(
+               (perf_counter() - started) * 1000, 2
+            )
+            trace.record_result(result)
         trace.record_tool(name)
         entry = {"id": "E" + str(len(s["evidence"]) + 1), "tool": name, "data": payload}
         return {
