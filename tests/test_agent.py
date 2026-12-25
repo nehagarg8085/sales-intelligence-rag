@@ -24,8 +24,8 @@ def call(name="compare_sales", **args):
     )
 
 
-def compare(scenario="planned", store="ICA"):
-    return call(sku="Coffee · 450 g", retailers=[store], scenario=scenario)
+def compare(scenario="planned", store="Direct"):
+    return call(sku="Studio Headphones", retailers=[store], scenario=scenario)
 
 
 class AgentTests(TestCase):
@@ -35,7 +35,7 @@ class AgentTests(TestCase):
 
     def run_script(self, *items):
         it = iter(items)
-        return investigate("Compare coffee", self.ms, "demo", lambda h, m: next(it))
+        return investigate("Compare studio headphones", self.ms, "demo", lambda h, m: next(it))
 
     def test_explanation(self):
         a = self.run_script(
@@ -67,7 +67,7 @@ class AgentTests(TestCase):
 
     def test_budget(self):
         a = self.run_script(
-            *[compare(store=s) for s in ("ICA", "Coop", "Willys", "Lidl")],
+            *[compare(store=s) for s in ("Direct", "Marketplace", "Wholesale", "Retail")],
             compare("no_promotions"),
             compare("weekend_only"),
         )
@@ -77,7 +77,9 @@ class AgentTests(TestCase):
     @patch.dict(os.environ, SALES_MODE="demo", SALES_USE_GENAI="0")
     def test_endpoint(self):
         with TestClient(app) as client:
-            a = client.post("/ask", json={"question": "Coffee without promotions?"}).json()
+            a = client.post(
+                "/ask", json={"question": "Studio Headphones without promotions?"}
+            ).json()
             self.assertEqual(a["evidence"][1]["data"]["change_vs_plan"], -597)
             self.assertEqual(a["engine"], "offline_rules")
             self.assertEqual(
@@ -88,7 +90,7 @@ class AgentTests(TestCase):
     @patch.dict(os.environ, SALES_MODE="azure")
     def test_auth(self):
         self.assertEqual(
-            TestClient(app).post("/ask", json={"question": "Coffee?"}).status_code,
+            TestClient(app).post("/ask", json={"question": "Studio Headphones?"}).status_code,
             401,
         )
 
@@ -110,7 +112,7 @@ class AgentTests(TestCase):
                     id="fc_1",
                     call_id="call_a",
                     arguments=json.dumps(
-                        dict(sku="Coffee · 450 g", retailers=["ICA"], scenario="planned")
+                        dict(sku="Studio Headphones", retailers=["Direct"], scenario="planned")
                     ),
                 )
             else:
@@ -149,7 +151,7 @@ class AgentTests(TestCase):
             patch("sales_forecasting.agent.client", side_effect=local),
             patch.dict(os.environ, AZURE_OPENAI_DEPLOYMENT="test"),
         ):
-            result = investigate("ICA coffee", self.ms, "demo", ask_ai)
+            result = investigate("Direct studio headphones", self.ms, "demo", ask_ai)
         self.assertEqual(result["status"], "ok")
         self.assertEqual(calls[1]["input"][-1]["call_id"], "call_a")
         self.assertIn("Review the weekly plan", result["answer"])

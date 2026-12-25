@@ -4,12 +4,13 @@ import os
 from base64 import b64decode
 from datetime import timedelta
 
-from .settings import FORECAST_DAYS, HISTORY_DAYS
+from .settings import FORECAST_DAYS, HISTORY_DAYS, currency, data_kind
 
 SQL = """
-SELECT store_id, sku, sales_day, units, promo, net_price_sek
+SELECT store_id, sku, sales_day, units, promo, net_price
 FROM SALES_FORECAST_V
 WHERE sales_day >= %s AND sales_day < %s
+  AND currency = %s AND data_kind = %s
 ORDER BY store_id, sku, sales_day
 """
 
@@ -40,7 +41,7 @@ def connect():
 
 # Diagram 08 | Read a bounded calendar without granting the agent a SQL tool
 # flowchart LR
-#   A["Stockholm business date"] --> B["Bind start and end dates"]
+#   A["Local business date"] --> B["Bind start and end dates"]
 #   B --> C["Read the fixed Snowflake view"]
 #   C --> D{"Expected row limit exceeded?"}
 #   D -->|Yes| E["Abort refresh"]
@@ -53,7 +54,7 @@ def read_sales(first_day, expected_pairs):
     rows = []
     with connect() as connection:
         with connection.cursor() as cursor:
-            cursor.execute(SQL, (earliest, end_exclusive), timeout=90)
+            cursor.execute(SQL, (earliest, end_exclusive, currency(), data_kind()), timeout=90)
             for row in cursor:
                 if len(rows) >= expected_count:
                     raise ValueError("More Snowflake rows than the approved calendar")

@@ -16,6 +16,25 @@ def has_valid_references(text, evidence, forecasts):
 def forecast_lines(entry, show_accuracy):
     data = entry["data"]
     reference = "[" + entry["id"] + "] "
+    if entry["tool"] == "compare_promotions":
+        totals = data["totals"]
+        lines = [
+            reference + f"{data['sku']} · {totals['with_promotion']:,} with promotion vs "
+            f"{totals['without_promotion']:,} without ({totals['incremental_units']:+,} units)."
+        ]
+        if data["contribution"] is not None:
+            money = data["contribution"]
+            lines.append(
+                reference
+                + f"Estimated contribution difference under your assumptions · {data['currency']} {money['difference']}"
+            )
+        if show_accuracy:
+            for row in data["rows"][:5]:
+                lines.append(
+                    reference
+                    + f"{row['channel']} · daily MAE {row['mae']} vs {row['baseline_mae']} for repeating last week."
+                )
+        return lines
     stores = []
     accuracy = []
     for row in data["rows"]:
@@ -50,7 +69,7 @@ def format_answer(state, mode, used_ai):
     guidance = []
     show_accuracy = False
     for item in state["evidence"]:
-        if item["tool"] == "compare_sales":
+        if item["tool"] in ("compare_sales", "compare_promotions"):
             forecasts.append(item)
         else:
             if item["data"]["topic"] == "accuracy":
@@ -62,7 +81,7 @@ def format_answer(state, mode, used_ai):
         return status, "No verified forecast available."
 
     dates = forecasts[0]["data"]
-    label = "Simulated" if mode == "demo" else "Forecast"
+    label = "Simulated" if mode == "demo" or dates.get("simulated") else "Forecast"
     lines = [f"{label} · {dates['first']} to {dates['last']}"]
     for item in forecasts:
         lines.extend(forecast_lines(item, show_accuracy))

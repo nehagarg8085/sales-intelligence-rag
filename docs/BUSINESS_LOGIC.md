@@ -8,7 +8,7 @@ These diagrams come from the source comments. Select a filename to read the impl
 
 ```mermaid
 flowchart LR
-  A["Retailer and SKU"] --> B{"Day before forecast?"}
+  A["Channel and SKU"] --> B{"Day before forecast?"}
   B -->|Yes| C["Simulate units sold"]
   B -->|No| D["Keep units unknown"]
   C --> E["Daily row with price and offer"]
@@ -26,13 +26,13 @@ flowchart TD
   B -->|No| D["Require NULL actuals"]
   C --> E{"Exactly one row per date?"}
   D --> E
-  E -->|Yes| F["Train the retailer and SKU"]
+  E -->|Yes| F["Train the channel and SKU"]
   E -->|No| G["Stop this refresh"]
 ```
 
 ## 03 · Convert each day into clues for a linear forecast
 
-[training.py](../sales_forecasting/training.py#L64)
+[training.py](../sales_forecasting/training.py#L82)
 
 ```mermaid
 flowchart LR
@@ -44,7 +44,7 @@ flowchart LR
 
 ## 04 · Choose a method before inspecting the two test weeks
 
-[training.py](../sales_forecasting/training.py#L109)
+[training.py](../sales_forecasting/training.py#L127)
 
 ```mermaid
 flowchart TD
@@ -59,7 +59,7 @@ flowchart TD
 
 ## 05 · Decide whether a change to the offer calendar can be estimated
 
-[training.py](../sales_forecasting/training.py#L143)
+[training.py](../sales_forecasting/training.py#L161)
 
 ```mermaid
 flowchart LR
@@ -92,7 +92,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-  A["Completed receipts"] --> B["Sum packs by shop, item and date"]
+  A["Completed receipts"] --> B["Sum units by channel, SKU and date"]
   C["Calendar including days with no receipts"] --> D["Left join"]
   B --> D
   D --> E{"Day confirmed?"}
@@ -102,11 +102,11 @@ flowchart LR
 
 ## 08 · Read a bounded calendar without granting the agent a SQL tool
 
-[snowflake_source.py](../sales_forecasting/snowflake_source.py#L41)
+[snowflake_source.py](../sales_forecasting/snowflake_source.py#L42)
 
 ```mermaid
 flowchart LR
-  A["Stockholm business date"] --> B["Bind start and end dates"]
+  A["Local business date"] --> B["Bind start and end dates"]
   B --> C["Read the fixed Snowflake view"]
   C --> D{"Expected row limit exceeded?"}
   D -->|Yes| E["Abort refresh"]
@@ -115,7 +115,7 @@ flowchart LR
 
 ## 09 · Verify the exact snapshot before publishing and before serving it
 
-[model_store.py](../sales_forecasting/model_store.py#L112)
+[model_store.py](../sales_forecasting/model_store.py#L126)
 
 ```mermaid
 flowchart TD
@@ -128,7 +128,7 @@ flowchart TD
 
 ## 10 · Keep each successful training candidate and avoid stale overwrites
 
-[model_store.py](../sales_forecasting/model_store.py#L150)
+[model_store.py](../sales_forecasting/model_store.py#L172)
 
 ```mermaid
 flowchart LR
@@ -138,38 +138,37 @@ flowchart LR
   C -->|No| E["Leave newer publication alone"]
 ```
 
-## 11 · Gate each retailer and product before promoting the batch
+## 11 · Qualify every model before promoting the batch
 
-[train_job.py](../sales_forecasting/train_job.py#L17)
+[pipeline.py](../sales_forecasting/pipeline.py#L25)
 
 ```mermaid
 flowchart TD
-  A["Holdout results"] --> B{"WAPE defined and within approved limit?"}
+  A["Recent test weeks"] --> B{"Error known and within limit?"}
   B -->|No| C["Reject the entire run"]
-  B -->|Yes| D["Exercise original plan and supported alternatives"]
-  D --> E{"All forecasts valid?"}
+  B -->|Yes| D["Check price totals and supported scenarios"]
+  D --> E{"All values valid?"}
   E -->|No| C
   E -->|Yes| F["Eligible to publish"]
 ```
 
-## 12 · Daily Azure training pipeline
+## 12 · Training and publication are separate decisions
 
-[train_job.py](../sales_forecasting/train_job.py#L44)
+[pipeline.py](../sales_forecasting/pipeline.py#L52)
 
 ```mermaid
 flowchart TD
-  A["Azure job starts"] --> B["Remember current Blob version"]
-  B --> C["Read 140 historical and 7 planned days"]
-  C --> D["Validate and train each series"]
-  D --> E["Verify quality and snapshot"]
-  E -->|Release| F["Archive and conditionally promote"]
-  E -->|Dry run| H["Log scores without writing"]
-  E -->|Failed checks| G["Exit with failure and keep last publication"]
+  A["Read approved daily series"] --> B["Validate and fit each SKU"]
+  B --> C{"Scores and snapshot valid?"}
+  C -->|No| D["Keep current publication"]
+  C -->|Yes| E{"Publisher supplied?"}
+  E -->|No| F["Return validation report"]
+  E -->|Yes| G["Archive and conditionally replace active model"]
 ```
 
 ## 13 · Authenticate before reading sales data
 
-[api.py](../sales_forecasting/api.py#L43)
+[api.py](../sales_forecasting/api.py#L63)
 
 ```mermaid
 flowchart TD
@@ -184,11 +183,11 @@ flowchart TD
 
 ## 14 · Compare the same product across the same seven dates
 
-[tools.py](../sales_forecasting/tools.py#L56)
+[tools.py](../sales_forecasting/tools.py#L19)
 
 ```mermaid
 flowchart TD
-  A["SKU and selected retailers"] --> B{"Complete matching week?"}
+  A["SKU and selected channels"] --> B{"Complete matching week?"}
   B -->|No| C["Reject partial totals"]
   B -->|Yes| D["Compute each original forecast"]
   D --> E["Apply the requested offer calendar"]
@@ -210,7 +209,7 @@ flowchart LR
 
 ## 16 · Retain complete evidence but send less text to the next model round
 
-[agent.py](../sales_forecasting/agent.py#L130)
+[agent.py](../sales_forecasting/agent.py#L146)
 
 ```mermaid
 flowchart LR
@@ -222,7 +221,7 @@ flowchart LR
 
 ## 17 · LangGraph chooses one read-only tool at a time
 
-[agent.py](../sales_forecasting/agent.py#L183)
+[agent.py](../sales_forecasting/agent.py#L215)
 
 ```mermaid
 flowchart TD
@@ -238,7 +237,7 @@ flowchart TD
 
 ## 18 · Decide which parts of the answer can be shown
 
-[answers.py](../sales_forecasting/answers.py#L38)
+[answers.py](../sales_forecasting/answers.py#L57)
 
 ```mermaid
 flowchart TD
@@ -279,34 +278,35 @@ flowchart TD
 
 ## 21 · Prepare the dashboard for interactive promotions
 
-[model.py](../sales_forecasting/model.py#L70)
+[model.py](../sales_forecasting/model.py#L73)
 
 ```mermaid
 flowchart TD
-  A["One retailer and product"] --> B{"Supports edited plans?"}
+  A["One channel and product"] --> B{"Supports edited plans?"}
   B -->|No| C["Keep original units and disable edits"]
   B -->|Yes| D["Predict each day with and without offers"]
   C --> E["Return dashboard rows"]
   D --> E
 ```
 
-## 22 · Update the chart when the planner edits the offer calendar
+## 22 · Keep every chart and export tied to one response
 
-[index.html](../sales_forecasting/index.html#L390)
+[dashboard.js](../sales_forecasting/dashboard.js#L183)
 
 ```mermaid
 flowchart TD
-  A["Checkbox state for each date"] --> B{"Promotion selected?"}
-  B -->|Yes| C["Take the on estimate"]
-  B -->|No| D["Take the off estimate"]
-  C --> E["Add by retailer and day"]
-  D --> E
-  E --> F["Show totals and difference from the saved plan"]
+  A["Change SKU or campaign"] --> B["Build a request for this release"]
+  B --> C{"Offline example?"}
+  C -->|Yes| D["Read a precomputed Python result"]
+  C -->|No| E["Ask the signed-in forecast service"]
+  D --> F["Ignore responses for old selections"]
+  E --> F
+  F --> G["Render both series and export the same values"]
 ```
 
 ## 23 · Refit the selected approach for the next seven days
 
-[training.py](../sales_forecasting/training.py#L162)
+[training.py](../sales_forecasting/training.py#L180)
 
 ```mermaid
 flowchart TD
@@ -358,4 +358,60 @@ flowchart TD
   C --> D["Store vectors and source IDs"]
   E["Search query"] --> F["Retrieve matching chunks"]
   D --> F
+```
+
+## 27 · Try the same input contract locally and in Snowflake
+
+[feed.py](../sales_forecasting/feed.py#L31)
+
+```mermaid
+flowchart TD
+  A["Normalized daily file"] --> B{"Approved fields and market?"}
+  B -->|No| C["Report the bad line"]
+  B -->|Yes| D["Validate the calendar and catalog"]
+  D --> E["Train locally and check error"]
+  D --> F["Load the same columns into a sandbox table"]
+```
+
+## 28 · Check if extra units offset the discount
+
+[economics.py](../sales_forecasting/economics.py#L29)
+
+```mermaid
+flowchart TD
+  A["Regular price and cost"] --> B["No-offer contribution"]
+  C["Promoted days only"] --> D["Apply the offer price"]
+  E["Remaining days"] --> F["Keep the regular price"]
+  D --> G["Subtract unit costs and one campaign cost"]
+  F --> G
+  B --> H["Compare contribution"]
+  G --> H
+```
+
+## 29 · Estimate promotion and no promotion as a pair
+
+[scenarios.py](../sales_forecasting/scenarios.py#L73)
+
+```mermaid
+flowchart TD
+  A["One SKU, date range and model version"] --> B{"Every selected channel eligible?"}
+  B -->|No| C["Decline partial comparisons"]
+  B -->|Yes| D["Predict selected offer days"]
+  B -->|Yes| E["Predict identical dates with offers off"]
+  D --> F["Add units across channels"]
+  E --> F
+  F --> G["Compute one difference and percentage"]
+```
+
+## 30 · Explain only the comparison recomputed by the server
+
+[agent.py](../sales_forecasting/agent.py#L199)
+
+```mermaid
+flowchart TD
+  A["Authorized product and campaign"] --> B["Calculate paired forecasts"]
+  B --> C["Keep complete evidence for the user"]
+  B --> D["Send only aggregate units and scope to the planner"]
+  D --> E["Allow guidance lookup only"]
+  E --> F["Check references against server evidence"]
 ```

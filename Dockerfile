@@ -16,8 +16,9 @@ RUN python -m pip install -r requirements-docker.txt
 RUN useradd --create-home --uid 10001 appuser
 
 COPY --chown=appuser:appuser sales_forecasting ./sales_forecasting
+COPY --chown=appuser:appuser scripts ./scripts
 COPY --chown=appuser:appuser tests ./tests
-COPY --chown=appuser:appuser db/sales_sources.example.sql ./db/
+COPY --chown=appuser:appuser db/sales_sources.example.sql db/sandbox.sql ./db/
 COPY --chown=appuser:appuser infra/azure/render.py infra/azure/settings.example.json ./infra/azure/
 COPY --chown=appuser:appuser evals ./evals
 COPY --chown=appuser:appuser data/documents ./data/documents

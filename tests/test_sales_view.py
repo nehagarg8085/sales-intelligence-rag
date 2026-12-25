@@ -18,7 +18,7 @@ class SalesViewTests(TestCase):
         self.addCleanup(self.db.close)
         self.db.executescript((ROOT / "db/sales_sources.example.sql").read_text())
         self.db.executescript((ROOT / "sales_forecasting/view.sql").read_text())
-        self.key = ("ICA", "Coffee · 450 g")
+        self.key = ("Direct", "Studio Headphones")
         for store, sku, day, units, offer, price in demo():
             if (store, sku) != self.key:
                 continue
@@ -35,7 +35,7 @@ class SalesViewTests(TestCase):
     def read(self):
         rows = []
         for store, sku, day, units, flag, price in self.db.execute(
-            "SELECT * FROM SALES_FORECAST_V"
+            "SELECT store_id,sku,sales_day,units,promo,net_price FROM SALES_FORECAST_V"
         ):
             rows.append((store, sku, date.fromisoformat(day), units, flag, price))
         return rows
@@ -53,7 +53,7 @@ class SalesViewTests(TestCase):
 
     def test_invalid_checkout_line_is_not_erased_by_aggregation(self):
         self.db.execute(
-            "INSERT INTO POS_SALES_LINES VALUES ('ICA','Coffee · 450 g','2026-12-17',-2,'COMPLETED')"
+            "INSERT INTO POS_SALES_LINES VALUES ('Direct','Studio Headphones','2026-12-17',-2,'COMPLETED')"
         )
         with self.assertRaisesRegex(ValueError, "confirmed whole units"):
             train(self.read(), FIRST_DAY, {self.key})

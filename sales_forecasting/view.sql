@@ -1,7 +1,7 @@
--- Adapt the two source table names and close-of-day rules before applying this view.
+-- Map both sources, close-of-day rules and the actual single currency before applying.
 -- Diagram 07 | Combine checkout lines with every selected day in the sales calendar
 -- flowchart LR
---   A["Completed receipts"] --> B["Sum packs by shop, item and date"]
+--   A["Completed receipts"] --> B["Sum units by channel, SKU and date"]
 --   C["Calendar including days with no receipts"] --> D["Left join"]
 --   B --> D
 --   D --> E{"Day confirmed?"}
@@ -23,7 +23,9 @@ SELECT calendar.store_id, calendar.sku, calendar.sales_day,
             WHEN calendar.finalized THEN COALESCE(daily.units, 0)
             ELSE NULL END AS units,
        calendar.promo_flag AS promo,
-       calendar.planned_net_price_sek AS net_price_sek
+       calendar.planned_net_price AS net_price,
+       'SEK' AS currency,
+       'observed' AS data_kind
 FROM SALES_CALENDAR AS calendar
 LEFT JOIN daily USING (store_id, sku, sales_day)
 WHERE calendar.in_forecast_cohort;

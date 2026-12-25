@@ -12,7 +12,7 @@ DESTINATION = ROOT / "docs" / "BUSINESS_LOGIC.md"
 def diagrams():
     found = {}
     for path in sorted(SOURCE.iterdir()):
-        if path.suffix not in (".py", ".sql", ".html"):
+        if path.suffix not in (".py", ".sql", ".html", ".js"):
             continue
         lines = path.read_text(encoding="utf-8").splitlines()
         for index, line in enumerate(lines):

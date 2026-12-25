@@ -6,6 +6,15 @@ cd "$(dirname "$0")/../.."
 action="${1:-check}"
 case "$action" in check|release) ;; *) echo "Expected check or release"; exit 2 ;; esac
 if grep -q REPLACE "$CONFIG"; then echo "Fill in your Azure and Snowflake settings"; exit 2; fi
+if [[ "${DEPLOY_TARGET:-staging}" == production ]]; then
+  python - "$CONFIG" <<'PYTHON'
+import json
+import sys
+with open(sys.argv[1]) as stream:
+    if json.load(stream)["common"]["SALES_DATA_KIND"] != "observed":
+        raise SystemExit("Production requires observed data")
+PYTHON
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 prepare_template() {

@@ -17,3 +17,7 @@ infra/azure/settings.json
 .local-models/
 *.p8
 *.pem
+# Local inputs for training can contain proprietary data.
+promotion_daily.csv
+private-feeds/
+*.key

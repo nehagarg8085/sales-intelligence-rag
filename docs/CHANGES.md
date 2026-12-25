@@ -1,54 +1,71 @@
-# Pull request review · Consolidate sales forecasting and production training
+# Review and apply the changes
 
-Base [feature/grocery-sales-agent · 1e5cce6](https://github.com/nehagarg8085/sales-intelligence-rag/tree/1e5cce66c0422dce70983fefab3a4c3caf173db5). This project is a proposed working tree. No remote branch, pull request, database or Azure resource was changed.
+Based on [feature/production-sales-forecasting at 8f3e074](https://github.com/nehagarg8085/sales-intelligence-rag/tree/8f3e0743802c59de5d1066801dd77098889608e4). The suggested project name is **Promotion Scenario Planner**. The Python package stays `sales_forecasting` so existing import paths continue to work.
 
-## File map
+## In VS Code
 
-| Previous branch | New file under `sales_forecasting/` unless indicated | Reason |
-|---|---|---|
-| `app/grocery/cloud.py` | `snowflake_source.py`, `train_job.py` and `model_store.py` | Separate warehouse access, training and conditional publication |
-| `app/grocery/model.py` | `sample_data.py`, `training.py` and `model.py` | Keep fictional data away from production. Separate learning from prediction |
-| `app/grocery/view.sql` | `view.sql` | Combine closed checkout lines and the offer calendar. Detect invalid lines |
-| `app/grocery/api.py` and `server.py` | `api.py` and `server.py` | Serve `/sales`, preserve the old alias and require credentials in Azure |
-| `app/grocery/agent.py` | `agent.py` and `answers.py` | Split planner, executor and answer checks. Remove the duplicate trace call |
-| `app/grocery/tools.py` | `tools.py` | Validate retailer, product, dates and scenarios. Link evidence to a training run |
-| `app/grocery/retrieval.py` and `guidance.json` | `retrieval.py` and `guidance.json` | Rank reviewed sales guidance by topic and word matches |
-| `app/grocery/index.html` | `index.html` | Preserve charts and CSV. Only table checkboxes edit promotions |
-| `app/admission.py`, `agent_trace.py`, `telemetry.py` and `tool_result.py` | Same filenames | Shared request limits, results and telemetry |
-| `app/agent.py`, `agent_tools.py` and `cloud.py` | `feedback_agent.py`, `feedback_tools.py` and `feedback_server.py` | Keep earlier customer feedback features under distinct names |
-| Other `app/*.py` | Same filenames | Update imports without a second package |
-| `app/grocery/test_*.py` | Repository `tests/` | One test command, plus pipeline, SQL and deployment checks |
-| `infra/grocery/` | Repository `infra/azure/` | Separate identities, manual check, scheduled training, internal API and smoke checks |
-| `Dockerfile.grocery`, `requirements-grocery.txt`, `run-grocery.sh` | Repository `Dockerfile.sales`, `requirements-sales.txt`, `run-sales.sh` | Run the forecast independently of the older vector index |
-| `.github/workflows/grocery.yml` | `.github/workflows/sales.yml` | Image check and manual staging or production action from master |
-
-## Apply on your machine
-
-Pick the ZIP **or** the patch. The ZIP is a complete tree with no Git metadata. Extract it into a new folder to try it without affecting your checkout. For a branch comparison save your current work first. From the repository root, check that `git status --short` is empty and the branch matches the base above. Use the patch path where you saved the download.
+Open the existing repository and choose **Terminal → New Terminal**. Save your work. Start with a clean working tree and verify the commit before applying the patch. These commands assume macOS or Linux and a download in your Downloads folder.
 
 ```bash
 git status --short
+git switch feature/production-sales-forecasting
 git rev-parse HEAD
-git switch -c review/sales-forecasting
-git apply --check ~/Downloads/Sales-Forecasting.patch
-git apply --index ~/Downloads/Sales-Forecasting.patch
+```
+
+The expected commit is `8f3e0743802c59de5d1066801dd77098889608e4`. If you have later changes, review their overlap in a separate worktree before continuing.
+
+```bash
+git switch -c feature/promotion-scenarios
+git apply --check "$HOME/Downloads/Promotion-Planner.patch"
+git apply --index "$HOME/Downloads/Promotion-Planner.patch"
 git diff --cached --stat
-git diff --cached --find-renames=45%
+bash run-sales.sh
 ```
 
-`--index` stages the proposed edits, including additions and deletions. It does not commit or push. If the check fails, keep your local changes and review the files individually. The offline HTML supports source copy and shows the original branch content. When working manually, copy the new package, new files and modified root configuration first. Inspect any private changes in old files before removing the superseded paths. Avoid overlaying an extracted ZIP on the old checkout, which would leave removed files in place.
+Run each command after the previous one has succeeded. **Source Control → Staged Changes** shows the complete diff. No commit or push is part of this process. The ZIP contains the complete proposed tree for an independent local run. Use one installation method per directory.
 
-```diff
-- python -m uvicorn app.grocery.server:app
-+ python -m uvicorn sales_forecasting.server:app
+## Read in this order
 
-- python -m app.grocery.cloud
-+ python -m sales_forecasting.train_job --dry-run
-+ python -m sales_forecasting.train_job
+| Path | Previous behavior | Proposed behavior |
+|---|---|---|
+| [scenarios.py](../sales_forecasting/scenarios.py) | An analyst could request scenarios in separate calls | One request returns two forecasts for the same model, dates, channels and SKU |
+| [economics.py](../sales_forecasting/economics.py) | Revenue on the original plan | Optional contribution under explicit pricing, with the campaign expense applied once |
+| [feed.py](../sales_forecasting/feed.py) | Cloud setup needed to exercise the input shape | Generate a CSV, validate a real file or run a local comparison |
+| [pipeline.py](../sales_forecasting/pipeline.py) | One job assembled and executed the workflow | Dependencies are supplied by the job. A dry run needs no storage client |
+| [agent.py](../sales_forecasting/agent.py) | Questions used a free-form comparison tool | The dashboard passes its selection and the API recomputes the evidence |
+| [dashboard.js](../sales_forecasting/dashboard.js) | Product-specific retail dashboard | Configurable channels, calendars, explicit prices, CSV and explanations |
+| [Azure template](../infra/azure/render.py) | One market and old snapshots | Market and data type configuration, version checks and a production release guard |
+
+## SOLID through a Kotlin lens
+
+| Principle | What to look for | Kotlin analogy |
+|---|---|---|
+| Single responsibility | `contributions` only computes money. `ScenarioService` only coordinates the comparison. `api.py` handles HTTP. | Separate use cases and controller |
+| Open/closed | Pass a new named calendar policy to the service. The aggregation and price formulas stay unchanged. | Strategy registry |
+| Liskov substitution | `CsvSales` and `read_sales` satisfy the same callable contract. Both supply rows to the same date, quantity and roster checks. | Interchangeable repository implementations |
+| Interface segregation | A reader can fetch models without a publish method. The publisher only needs version lookup and promotion. | Focused interfaces |
+| Dependency inversion | `TrainingPipeline` accepts source, trainer, prediction function, validator, clock and optional publisher. `train_job.py` wires cloud adapters. | Constructor injection without a DI framework |
+
+Read [ports.py](../sales_forecasting/ports.py) as a set of Kotlin interfaces. A Python `Protocol` is satisfied by matching methods. A function can satisfy a protocol with `__call__`. Here is an extension in a Python session at the project root.
+
+```python
+from sales_forecasting.model import forecast
+from sales_forecasting.scenarios import DEFAULT_POLICIES, ScenarioService
+
+def opening_days(model):
+    return [1, 1, 0, 0, 0, 0, 0]
+
+policies = dict(DEFAULT_POLICIES)
+policies["opening_days"] = opening_days
+service = ScenarioService(forecast, policies)
 ```
 
-The training commands require the configured Azure job environment. The second publishes. Use a new private Blob container for the first migration. The new schema requires a run ID, format version and row count. The API rejects an old-format `sales.json`.
+Wire the new service in `api.scenario_service` to enable the named option in HTTP. The existing custom calendar already supports these exact seven flags. A new button requires a UI change.
 
-## Optional earlier examples
+## Migration checklist
 
-The separate document workflow can still be run with `python -m sales_forecasting.chunker`, `python -m sales_forecasting.vector_store index` and `python -m uvicorn sales_forecasting.feedback_server:app` using full dependencies. Index creation can download the embedding model. The original feedback assistant is `python -m sales_forecasting.feedback_agent`. It reads local sample documents and a fictional SQLite database. Historical images and benchmark reports in this repository describe that older app. They do not measure forecast quality. No live Medallia import is part of the sales forecast or training inputs.
+1. Use `SALES_CATALOG` with channel keys and arrays of exact product IDs. Keep `SALES_CURRENCY`, `SALES_TIMEZONE` and `SALES_DATA_KIND` consistent across the job and API. Demo data stays marked synthetic.
+2. Create a separate schema for the new view. Rename the old price projection to `net_price` and include `currency` and `data_kind`. The original `store_id` column now represents a channel. Review [source mapping](SNOWFLAKE.md).
+3. Use a fresh private Blob container for version 2. Keep the previous release and its container intact during staging. Version 1 snapshots fail validation.
+4. Direct clients to `/sales/v1/scenarios` using `channels`. The earlier `/sales/compare` still accepts `retailers`. The old URL alias, configuration fallbacks and document assistant remain for existing callers. The dedicated forecast entry point only mounts the sales application.
+5. Confirm at least one channel supports promotion comparisons. Test preflight, smoke tests, access controls and rollback before switching traffic. See [Azure rollout](AZURE.md).

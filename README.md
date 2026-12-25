@@ -1,94 +1,74 @@
-# Sales forecasting for Swedish retailers
+# Promotion Scenario Planner
 
-A supplier has seven days to plan coffee deliveries. How many packs might ICA, Coop, Lidl and Willys sell with the agreed promotions? What changes if the retailer cancels an offer? The dashboard, API and agent use the same Python forecast.
+**Would you run a promotion if it sold more units but earned less per order?** This app compares seven days of demand for one product with an offer and with the offer switched off. Planners can change the calendar, inspect each sales channel and estimate how much contribution remains after unit costs and campaign spend.
 
-**Start locally with Python 3.12** on macOS or Linux from this folder.
+![Simulated headphones campaign. Volume rises by 2,087 units and contribution falls by 44,695 SEK.](assets/promotion-preview.svg)
+
+## Run the demo
+
+Use Python 3.12 and Bash from the repository root. The first run downloads dependencies into a dedicated virtual environment. Local mode uses simulated data and a rule-based analyst.
 
 ```bash
 bash run-sales.sh
 ```
 
-Open [the planner](http://127.0.0.1:8000/sales/) or [the API docs](http://127.0.0.1:8000/sales/docs). Enter “Compare coffee at ICA and Coop with and without promotions.” The first run installs the sales dependencies into `.venv-sales`. Stop with Ctrl+C. The default demo uses fictional data and a local rule-based planner. It needs no cloud credentials. Keep demo mode on localhost.
+Open [the planner](http://127.0.0.1:8000/sales/). Start with **Studio Headphones → All channels → Full week**. Try **Weekend**, then **Custom**. Switch to a cordless drill or an office chair. You can also run `docker compose -f compose.sales.yaml up --build`.
 
-| Coffee · 450 g, 18–24 Dec 2026 | Planned packs | No offers | Difference |
-|---|---:|---:|---:|
-| ICA | 1,982 | 1,830 | −152 |
-| Coop | 1,793 | 1,626 | −167 |
-| Total | 3,775 | 3,456 | −319 |
+For a shareable offline HTML demo, in a second terminal run the following after setup.
 
-These are simulated results. The difference helps a supplier review stock allocation. It cannot establish that promotions caused sales or increased profit. Only the original plan has prices, so edited plans forecast units only. The model omits holidays, stockouts and substitution.
+```bash
+source .venv-sales/bin/activate
+python -m scripts.build_showcase Promotion-Scenario-Planner.html
+```
 
-## Application design
+## How it works
 
 ```mermaid
 flowchart TD
-  A["Snowflake checkout lines"] --> C["Daily sales view"]
-  B["Offer and price calendar"] --> C
+  A["Completed sales"] --> C["Snowflake daily view"]
+  B["Campaign calendar"] --> C
   C --> D["Azure Container Apps training job"]
-  D --> E{"Complete data and acceptable error?"}
-  E -->|No| F["Log failure and retain active model"]
-  E -->|Yes| G["Archive and publish in private Blob Storage"]
-  G --> H["Internal Python API"]
-  H --> I["Dashboard and comparisons"]
-  H --> J["LangGraph planner"]
-  J --> K["Read-only comparison and guidance tools"]
-  K --> J
-  J --> L["Cited interpretation with verified totals"]
+  D --> E{"Data and error checks pass?"}
+  E -->|No| F["Stop publication"]
+  E -->|Yes| G["Versioned model in private Blob storage"]
+  G --> H["FastAPI scenario service"]
+  H --> I["Dashboard and CSV"]
+  H --> J["LangGraph analyst"]
+  K["Approved guidance"] --> J
+  J --> L["Cited explanation via Azure OpenAI"]
 ```
 
-Azure runs the model fitting inside a scheduled Container Apps Job. The job reads a bounded window of rows into memory, fits one model per retailer and product and saves a versioned JSON file. It never gives the language model database access. The web app loads a verified file and uses Azure OpenAI to choose tools and explain results. The local demo runs the same graph with a scripted planner. The API serves the current Stockholm day only.
-
-## Read the project like a pull request
-
-| Start here | What to look for |
+| Component | Decision it owns |
 |---|---|
-| [Change map](docs/CHANGES.md) | How the two former code locations became one package, paths to copy and changed behaviour |
-| [Data and model walkthrough](docs/SALES.md) | Receipt lines, daily totals, features, training, MAE, WAPE and the two coffee forecasts |
-| [Business diagrams](docs/BUSINESS_LOGIC.md) | Rendered Mermaid from the comment blocks in Python, SQL and the dashboard |
-| [Azure and Snowflake setup](docs/AZURE.md) | Source contract, identities, secrets, dry run, release, monitoring and recovery |
-| [Local checks](docs/VERIFICATION.md) | Checks performed and tests still required in your environment |
+| [Daily feed](docs/SNOWFLAKE.md) | Which units and promotion flags are known for this product, channel and business date? |
+| [Training](sales_forecasting/training.py) | Which performs better on earlier weeks, a linear model or repeating last week? |
+| [Pipeline](sales_forecasting/pipeline.py) | Can the complete catalog be published with this error rate and date? |
+| [Scenario service](sales_forecasting/scenarios.py) | What changes if the same SKU and dates are forecast twice with different promotion flags? |
+| [Contribution](sales_forecasting/economics.py) | How much remains after applying the selected prices, costs and campaign spend? |
+| [Agent](sales_forecasting/agent.py) | What can the approved evidence explain? Python owns the numbers. |
 
-## Run and debug
-
-In VS Code select `.venv-sales/bin/python` as the interpreter. Press F5 with **Sales forecast · offline**. Use **Sales forecast · debug training offline** to step through a simulated Azure job. The latter runs one test and exits. Place a breakpoint in `train_job.run` or `training.train_one` for training and `agent.investigate` for a question. The demo caches trained models, so restart the process to hit the training breakpoint again.
-
-Using a normal virtual environment on any platform also works. Windows users can activate `.venv-sales\Scripts\Activate.ps1` and set `$env:SALES_MODE="demo"` and `$env:SALES_USE_GENAI="0"` in PowerShell.
+## Call the API
 
 ```bash
-python3.12 -m venv .venv-sales
-source .venv-sales/bin/activate
-python -m pip install -r requirements-sales.txt
-SALES_MODE=demo SALES_USE_GENAI=0 python -m uvicorn sales_forecasting.server:app --reload --host 127.0.0.1
-```
-
-For a container demo run `docker compose -f compose.sales.yaml up --build`. The independent sales image uses `Dockerfile.sales`. The original `Dockerfile` and `compose.yaml` remain for the optional document service.
-
-To use Azure OpenAI with simulated data, supply `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT` and `AZURE_OPENAI_API_KEY` privately, then run `SALES_USE_GENAI=1 bash run-sales.sh`. This sends questions, catalog labels and evidence to the configured deployment and may incur charges. Check `engine`, `status` and `metrics` under **Sources and tool calls**. Demo mode otherwise makes zero model calls.
-
-```bash
-curl -fsS http://127.0.0.1:8000/sales/compare \
+curl -fsS http://127.0.0.1:8000/sales/v1/scenarios \
   -H 'Content-Type: application/json' \
-  -d '{"sku":"Coffee · 450 g","retailers":["ICA","Coop"],"scenario":"no_promotions"}'
+  -d '{"sku":"Studio Headphones","channels":["Direct","Marketplace"],"campaign":"weekend_only"}'
 ```
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /health` | Process liveness |
-| `GET /ready` | Check configuration and a current model, no sales returned |
-| `GET /sales/catalog` and `GET /sales/portfolio` | Approved products and per-day dashboard data |
-| `POST /sales/forecast` | One store and SKU with an optional seven-element 0/1 offer plan starting on the first forecast date |
-| `POST /sales/compare` | Same week and SKU, with `planned`, `no_promotions` or `weekend_only` |
-| `POST /sales/ask` | One question with evidence, trace, model usage and result status |
+`GET /sales/v1/catalog` lists products, eligible channels and the forecast version. `POST /sales/ask` accepts a question with an optional scenario. The [worked example](docs/SALES.md) explains these requests, model limits and opt-in Azure OpenAI configuration.
 
-## Test the whole repository
+## Use your own product
 
-Use a Python 3.12 environment. The full requirements include ChromaDB for the archived document workflow.
+Use a stable identifier such as a part number. Each channel and SKU needs 140 complete historical days and seven planned dates. A single deployment uses one reporting currency and time zone. Start with the included CSV, then map your sales and promotion systems in [the Snowflake walkthrough](docs/SNOWFLAKE.md).
 
-```bash
-python -m pip install -r requirements.txt
-python -m pip check
-python -m unittest discover -s tests -v
-python scripts/build_diagrams.py --check
-```
+The forecast estimates an association with an offer being active. It cannot establish that a campaign caused extra sales. Discount depth does not change the unit prediction. The optional prices are independent planning assumptions. Check stock, campaign overlap and input quality before acting.
 
-The old `/grocery/` URL remains a compatibility alias. Python imports now start with `sales_forecasting`. No remote deployment is triggered by running the demo. See [the rollout guide](docs/AZURE.md) before connecting real data.
+## Engineering guide
+
+- [Git changes, SOLID design and migration](docs/CHANGES.md)
+- [30 diagrams generated from source comments](docs/BUSINESS_LOGIC.md)
+- [Tests, debug steps and deployment checks](docs/VERIFICATION.md)
+- [Azure staging, monitoring and recovery](docs/AZURE.md)
+- [Portfolio demo and post draft](docs/SHOWCASE.md)
+
+The Azure configuration targets an internal planning service with a daily refresh. Live connector checks, image verification, workload testing and environment approval are release gates. The service rejects stale snapshots at business midnight. Expect a gap until fresh training finishes.

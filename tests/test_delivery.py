@@ -25,16 +25,18 @@ class DeliveryTests(TestCase):
 
     def test_accuracy(self):
         with TestClient(app) as c:
-            a = c.post("/grocery/ask", json={"question": "How reliable is ICA coffee?"}).json()
+            a = c.post(
+                "/grocery/ask", json={"question": "How reliable is Direct studio headphones?"}
+            ).json()
             self.assertIn("8.64 vs 43.64", a["answer"])
             self.assertEqual(a["evidence"][-1]["data"]["topic"], "accuracy")
 
     def test_view(self):
         db = sqlite3.connect(":memory:")
-        db.executescript("""CREATE TABLE SALES_CALENDAR(store_id,sku,sales_day,finalized,promo_flag,planned_net_price_sek,in_forecast_cohort);
+        db.executescript("""CREATE TABLE SALES_CALENDAR(store_id,sku,sales_day,finalized,promo_flag,planned_net_price,in_forecast_cohort);
         CREATE TABLE POS_SALES_LINES(store_id,sku,sales_day,units_sold,status);
-        INSERT INTO SALES_CALENDAR VALUES('ICA','Coffee',1,1,0,79,1),('ICA','Coffee',2,1,0,79,1),('ICA','Coffee',3,0,1,60,1);
-        INSERT INTO POS_SALES_LINES VALUES('ICA','Coffee',1,3,'COMPLETED'),('ICA','Coffee',1,2,'COMPLETED'),('ICA','Coffee',1,50,'CANCELLED');""")
+        INSERT INTO SALES_CALENDAR VALUES('Direct','Studio Headphones',1,1,0,79,1),('Direct','Studio Headphones',2,1,0,79,1),('Direct','Studio Headphones',3,0,1,60,1);
+        INSERT INTO POS_SALES_LINES VALUES('Direct','Studio Headphones',1,3,'COMPLETED'),('Direct','Studio Headphones',1,2,'COMPLETED'),('Direct','Studio Headphones',1,50,'CANCELLED');""")
         db.executescript(
             Path(__file__)
             .resolve()
@@ -65,7 +67,9 @@ class DeliveryTests(TestCase):
             rows = snowflake_source.read_sales(date(2026, 12, 18), pairs)
             self.assertEqual(len(train(rows, date(2026, 12, 18), pairs)), 24)
             cur.execute.assert_called_once_with(
-                snowflake_source.SQL, (date(2026, 7, 31), date(2026, 12, 25)), timeout=90
+                snowflake_source.SQL,
+                (date(2026, 7, 31), date(2026, 12, 25), "SEK", "observed"),
+                timeout=90,
             )
 
     def run_refresh(self, store, failure=None):

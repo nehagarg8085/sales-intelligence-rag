@@ -34,6 +34,8 @@ jobs:
           python -m compileall -q sales_forecasting infra/azure
           python -m unittest discover -s tests -v
           python scripts/build_diagrams.py --check
+          python -m sales_forecasting.feed check examples/promotion-example.csv --first 2026-12-18
+          python -m scripts.build_showcase "$RUNNER_TEMP/Promotion-Scenario-Planner.html"
           bash -n run-sales.sh
           bash -n infra/azure/deploy.sh
       - run: docker build --file Dockerfile.sales --tag sales-tested .
@@ -47,7 +49,11 @@ jobs:
           with TestClient(app) as client:
               assert client.get("/ready").status_code == 200
               assert client.get("/sales/").status_code == 200
-              answer = client.post("/sales/ask", json={"question":"ICA and Coop coffee without promotions"}).json()
+              assert client.get("/sales/dashboard.js").status_code == 200
+              assert client.get("/sales/planner.css").status_code == 200
+              result = client.post("/sales/v1/scenarios", json={"sku":"Studio Headphones"}).json()
+              assert result["totals"]["incremental_units"] == 2087
+              answer = client.post("/sales/ask", json={"question":"Direct and Marketplace studio headphones without promotions"}).json()
               assert answer["evidence"][1]["data"]["forecast_units"] == 3456
           PY
       - name: Save tested image for manual deployment
@@ -92,6 +98,7 @@ jobs:
           RG: ${{ vars.RG }}
           SETTINGS: ${{ vars.SALES_SETTINGS }}
           ACTION: ${{ inputs.action }}
+          DEPLOY_TARGET: ${{ inputs.environment }}
         run: |
           set -euo pipefail
           export CONFIG="$RUNNER_TEMP/sales-settings.json"

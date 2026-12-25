@@ -15,15 +15,15 @@ from sales_forecasting.sample_data import FIRST_DAY, demo
 from sales_forecasting.server import app
 from sales_forecasting.training import train
 
-COFFEE = "Coffee · 450 g"
-PAIRS = {("ICA", COFFEE), ("Coop", COFFEE)}
+HEADPHONES = "Studio Headphones"
+PAIRS = {("Direct", HEADPHONES), ("Marketplace", HEADPHONES)}
 NOW = datetime(2026, 12, 17, 23, 45, tzinfo=UTC)  # Already Friday in Stockholm.
 KEY = "a" * 32
 CONFIG = {
     "SALES_MODE": "azure",
     "SALES_API_KEY": KEY,
     "SALES_MAX_WAPE_PCT": "25",
-    "SALES_CATALOG": json.dumps({"ICA": [COFFEE], "Coop": [COFFEE]}),
+    "SALES_CATALOG": json.dumps({"Direct": [HEADPHONES], "Marketplace": [HEADPHONES]}),
 }
 
 
@@ -68,7 +68,7 @@ class PipelineTests(TestCase):
             self.active.upload_blob.call_args.kwargs["match_condition"],
             MatchConditions.IfNotModified,
         )
-        data = {"sku": COFFEE, "retailers": ["ICA", "Coop"]}
+        data = {"sku": HEADPHONES, "retailers": ["Direct", "Marketplace"]}
         for scenario, expected in [("planned", 3775), ("no_promotions", 3456)]:
             data["scenario"] = scenario
             response = self.client.post("/sales/compare", json=data, headers=self.auth)
@@ -102,7 +102,7 @@ class PipelineTests(TestCase):
         self.active.upload_blob.assert_called_once()
 
     def test_missing_retailer_never_published(self):
-        self.cursor.__iter__.return_value = [r for r in self.rows if r[0] == "ICA"]
+        self.cursor.__iter__.return_value = [r for r in self.rows if r[0] == "Direct"]
         with self.assertRaisesRegex(ValueError, "entire"):
             train_job.run()
         self.active.upload_blob.assert_not_called()
@@ -179,7 +179,9 @@ class PipelineTests(TestCase):
 class PlannerTests(TestCase):
     def test_exactly_one_outcome_per_attempt_and_compact_history(self):
         result = agent.investigate(
-            "ICA and Coop coffee without promotions", api.demo_models(), "demo"
+            "Direct and Marketplace studio headphones without promotions",
+            api.demo_models(),
+            "demo",
         )
         trace = result["metrics"]
         self.assertEqual(trace["tool_call_count"], 3)
@@ -195,7 +197,9 @@ class PlannerTests(TestCase):
             patch("sales_forecasting.admission.capacity.acquire", return_value=False),
             patch.object(api, "load_models") as load,
         ):
-            response = TestClient(app).post("/sales/ask", json={"question": "ICA coffee"})
+            response = TestClient(app).post(
+                "/sales/ask", json={"question": "Direct studio headphones"}
+            )
             self.assertEqual(response.status_code, 503)
             self.assertEqual(response.headers["Retry-After"], "5")
             load.assert_not_called()

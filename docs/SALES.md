@@ -1,74 +1,82 @@
-# Follow one coffee pack through the application
+# Would you approve the offer?
 
-Imagine you supply 450 g bags of coffee to Swedish retailers. A buyer wants a seven-day delivery estimate under the promotion calendar already agreed. The buyer also wants a comparison with a week without promotions.
+A category manager has limited campaign budget. The question is whether selling more headphones would compensate for receiving less money per unit. Start with the simulated week of 18–24 December 2026. The dates are fixed so you can reproduce all the figures.
 
-## What Snowflake holds
+## 1. Read a row
 
-**SKU** is the exact item or pack size. A 450 g coffee bag and a 1 kg coffee bag need separate codes. **Units** means packs sold. **SEK** means Swedish kronor. Choose one consistent level for `store_id`. The demo uses a retailer account such as ICA. A branch-level feed must be aggregated consistently if the question is about a retailer.
+A SKU identifies the exact product. A channel tells you where it was sold. One row describes a single date. These three rows come from [the example CSV](../examples/promotion-example.csv). A blank quantity means the day is still ahead.
 
-The example tables below illustrate the contract. The numbers are invented for this explanation. The seeded demo uses its own daily totals.
-
-### POS_SALES_LINES · one checkout line
-
-| store_id | sku | sales_day | units_sold | status |
-|---|---|---|---:|---|
-| ICA | Coffee · 450 g | 2026-12-16 | 3 | COMPLETED |
-| ICA | Coffee · 450 g | 2026-12-16 | 2 | COMPLETED |
-| ICA | Coffee · 450 g | 2026-12-16 | 50 | CANCELLED |
-
-Only the first two rows count. A SQL `GROUP BY` puts rows for the same account, item and date together. `SUM` adds 3 and 2 to get 5.
-
-### SALES_CALENDAR · one row per expected date, account and product
-
-| sales_day | finalized | promo_flag | planned_net_price_sek | Meaning |
-|---|---|---:|---:|---|
-| 2026-12-16 | true | 0 | 74.90 | Sales are complete |
-| 2026-12-17 | true | 0 | 74.90 | The feed is complete even though there were no receipts |
-| 2026-12-18 | false | 1 | 63.67 | Future promotion with a known price |
-
-Each row also contains `store_id`, `sku` and `in_forecast_cohort`. Only rows selected by this last flag are used. Mark the day finalized only after upstream reconciliation. If a failed checkout feed is falsely marked complete, the system cannot distinguish it from genuine zero sales.
-
-### SALES_FORECAST_V · the job reads this result
-
-| store_id | sku | sales_day | units | promo | net_price_sek |
+| Channel | SKU | Day | Units | Promo | Net price in SEK |
 |---|---|---|---:|---:|---:|
-| ICA | Coffee · 450 g | 2026-12-16 | 5 | 0 | 74.90 |
-| ICA | Coffee · 450 g | 2026-12-17 | 0 | 0 | 74.90 |
-| ICA | Coffee · 450 g | 2026-12-18 | NULL | 1 | 63.67 |
+| Direct | Studio Headphones | 17 Dec | 245 | 0 | 74.90 |
+| Direct | Studio Headphones | 18 Dec | unknown | 1 | 63.67 |
+| Direct | Studio Headphones | 19 Dec | unknown | 1 | 63.67 |
 
-A **left join** keeps calendar days with no matching receipts. A closed day with no lines becomes zero. `NULL` means unknown. A missing or unknown past day stops training. Positive prices are required even on days without a sale. Seven plan days have no known sales quantities. The service consumes **147 rows per product and retailer**, with 140 historical days and seven planned days. Six products at four retailers require 3,528 rows.
+The first row records a fact about the simulation. The other two contain a plan. Price belongs to the original calendar. The separate contribution calculator lets a planner test new price assumptions. The two sets of prices serve different questions.
 
-## Training and evaluation
+## 2. Learn from earlier weeks
 
-Open `training.py`. A **series** means the daily numbers for one retailer and SKU, ordered by date. A **feature** is a clue available before the sale. The linear model uses time, weekday and the promotion flag. It learns weights from the past. The price is used for plan revenue only. The **baseline** answers “What if next week repeats last week?”
+For each channel and SKU, start with 98 days. Predict the next seven using only earlier observations. Repeat this exercise four times, moving forward a week each time. Compare two methods.
 
-| Historical days | Question | What the program does |
-|---|---|---|
-| 1–98 | What pattern is visible so far? | Fit the first linear estimate |
-| 99–126 | Which approach works better? | Predict four weeks in turn. Each week only sees earlier sales. Compare total absolute misses |
-| 127–140 | How well does the selected method work on later dates? | Score two new weeks. Keep the chosen method fixed. Update available history between weeks |
-| After scoring | What do we deliver? | Refit with all known history and store the latest week, parameters, prices, promotion flags and scores |
+- **Repeat last week** uses the previous Friday to predict Friday and so on.
+- **Linear regression** estimates typical daily units, trend, weekday patterns and a change associated with a promotion flag. Negative predictions are clipped to zero and predictions are rounded to whole units.
 
-**MAE** means average absolute miss in packs per day. **WAPE** adds up absolute misses and divides by total actual packs. If actual sales were 100 and 120 while the predictions were 90 and 125, the misses were 10 and 5. MAE is 15 ÷ 2 = 7.5 packs. WAPE is 15 ÷ 220 × 100 = 6.82%. When actual sales total zero, WAPE is undefined. The cloud job rejects that batch and logs a failure. The example 25% ceiling needs calibration with your business. Once used for publication decisions, these recent weeks are a release check and do not provide an independent long-run estimate. Monitor future actuals separately.
+Choose the method with the smaller sum of absolute mistakes. A tie selects regression. Use the final two weeks to measure error after the choice, then refit for the coming week using all 140 closed days.
 
-In the seeded demo, ICA coffee averages 8.64 packs of daily error for the selected forecast and 43.64 when repeating last week. With an insufficient mix of offer days and regular days, the code declines edited plans. The same happens if weekend and offer effects cannot be separated or the baseline won. Alternative unit forecasts assume the learned historical relationship continues. Verify any large change against store closures, availability, price and seasonality before ordering.
+| Measure | Example with actual units of 10 and 20 and forecasts of 12 and 17 |
+|---|---|
+| Absolute mistakes | 2 units on the first day and 3 on the second |
+| MAE, average absolute mistake per day | (2 + 3) / 2 = 2.5 units |
+| WAPE, total absolute mistakes relative to actual demand | (2 + 3) / (10 + 20) = 16.67% |
 
-## Why there is an agent
+Undefined WAPE or a score above the approved ceiling stops publication. A good forecast error does not validate a causal campaign effect. If repeating last week won, promotion variation was scarce, or the promotion always coincided with the same weekday pattern, the app may provide a plan forecast while declining a promotion comparison. The minimum is seven historical days of each type and independent model inputs.
 
-1. The planner reads the question and requests `compare_sales` for an exact product, accounts and scenario.
-2. The executor validates the call and uses `forecast`. The tool supplies the total and its source. A second call can switch off offers.
-3. `read_guidance` searches short approved paragraphs. The planner may request it to explain uncertainty. The server records each attempt once.
-4. `model_output` gives the next round a smaller copy of those results and retains full source paths for the user. The history grows with each round. `usage.py` records actual provider token counts when the provider returns them.
-5. `answers.py` prints numeric results from tool data. AI prose must reference existing evidence including at least one forecast and pass a digit check. This only checks the reference format and membership. Humans still need to check meaning. A failed model can leave a partial answer with a clear status.
+## 3. Run two forecasts together
 
-| Kotlin idea | Python file | Example to inspect |
-|---|---|---|
-| Retrofit controller | `api.py` | `query` validates the incoming object |
-| Repository | `snowflake_source.py` | `read_sales` owns the fixed read-only query |
-| Use case | `train_job.py` | `run` calls validation, training and publication |
-| Data class | `model_store.py` | `Series` checks the exact shape of one stored record |
-| `when` branch | `model.py` | `if method == "linear"` and `elif` select the calculation |
-| State machine | `agent.py` | `planner` proposes, `execute` runs, `finish` returns |
-| JUnit test with fakes | `tests/test_production.py` | `test_train_publish_then_compare_over_http` steps through the complete Python path |
+Both sides use identical dates, SKU, channel selection and model version. For **all_days** the first forecast switches every offer on. **weekend_only** covers Saturday and Sunday. **planned** takes each channel's calendar. **custom** accepts seven switches starting at the first forecast date. The second forecast always switches every offer off. A comparison requires at least one offer day overall.
 
-The production graph allows five tool attempts and one call per planning round. The per-process admission control permits two executing questions and at most two waiting up to five seconds. This protects CPU and model access locally. Use a gateway for tenant quotas or end-user authentication.
+| Headphones across four channels | With the selected schedule | No offers | Difference |
+|---|---:|---:|---:|
+| Full week | 9,174 | 7,087 | +2,087 |
+| Weekend | 7,683 | 7,087 | +596 |
+| Planned | 7,684 | 7,087 | +597 |
+
+For the full week, 2,087 divided by 7,087 gives **29.45%**. Add the selected units first. Averaging percentages gives small channels the same weight as large ones. If the baseline is zero, percentage change is undefined.
+
+## 4. Check the money
+
+Assume 100 SEK at regular price, 85 on offer, 55 variable cost per unit and 1,000 for the campaign. These illustrative figures apply equally to all selected channels.
+
+| Scenario | Calculation | Contribution in SEK |
+|---|---|---:|
+| No offers | 7,087 × (100 − 55) | 318,915 |
+| Full week | 9,174 × (85 − 55) − 1,000 | 274,220 |
+| Difference | 274,220 − 318,915 | −44,695 |
+
+The full campaign would need at least **10,664 units** at the offer price to match the baseline contribution. Check supplier funding and the campaign budget before approving. For a mixed calendar the app applies the offer price only to units sold on promoted channel-days. The campaign spend is deducted once. The volume target keeps regular-day units fixed and rounds up to a whole promoted unit. When the offer earns zero or less per unit, the planner leaves the volume target undefined.
+
+This is a planning estimate. The model has a binary offer switch. Changing 85 to 90 changes contribution while the forecast quantity stays fixed. It does not estimate price elasticity. Stockouts, holidays, competitor prices, cannibalization, returns, taxes and overhead are outside this model. Use a controlled experiment to estimate causality.
+
+## 5. Reproduce the request
+
+```bash
+curl -fsS http://127.0.0.1:8000/sales/v1/scenarios \
+  -H 'Content-Type: application/json' \
+  -d '{"sku":"Studio Headphones","campaign":"all_days","pricing":{"regular_price":"100","promotion_price":"85","unit_cost":"55","campaign_cost":"1000"}}'
+```
+
+Omitting `channels` selects every approved channel for this SKU. Use `"channels":["Direct","Marketplace"]` to restrict the scope. For a custom campaign supply `"campaign":"custom","calendar":[1,1,0,0,0,0,0]`. Include `expected_run_id` from `GET /sales/v1/catalog` when reproducing a specific release. A 409 means reload after a new publication. A 422 means the inputs or the selected comparison are unsupported.
+
+## 6. Ask the analyst
+
+```bash
+curl -fsS http://127.0.0.1:8000/sales/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"What should I check before approving?","scenario":{"sku":"Studio Headphones","campaign":"all_days","expected_run_id":"demo"}}'
+```
+
+The server rebuilds the paired result as evidence `E1`. In the dashboard flow, the model receives the question, product, dates, campaign label, channel count, simulation flag, totals and interpretation warning. Structured prices, costs and source identifiers stay out of that prompt. Avoid typing sensitive data into the question. A model may ask for approved guidance. Only the executor can run the allowed tool. References and digits are checked before generated prose is shown. These checks cannot prove the explanation is true.
+
+Local mode uses a scripted analyst by default. For a paid, cloud-backed test, export `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT` and `AZURE_OPENAI_API_KEY` securely in your shell. Restart with `SALES_USE_GENAI=1 bash run-sales.sh`. The local **data** remains synthetic. Use a deployment supporting function tools via the Responses API. Compare the tool trace, token counts, model rounds and evidence in the answer. Do not send private business data without approval.
+
+For older free-form questions without a scenario, the agent can choose `compare_sales` and `read_guidance` under a bounded LangGraph loop. The retrieval source is a small reviewed forecasting guide. The agent has no database command or campaign execution tool. An optional, separate document assistant remains outside the production sales entry point.

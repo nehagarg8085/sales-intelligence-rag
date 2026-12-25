@@ -52,13 +52,16 @@ def forecast(model, override=None):
             total += amount * model["prices"][i]
         revenue = round(total, 2)
 
+    currency = model.get("currency", "SEK")
     return {
+        "currency": currency,
+        "planned_revenue": revenue,
         "run_id": model.get("run_id"),
         "store": model["store"],
         "sku": model["sku"],
         "daily": daily,
         "units": sum(units),
-        "planned_sales_sek": revenue,
+        "planned_sales_sek": revenue if currency == "SEK" else None,
         "method": model["method"],
         "last_week": sum(model["last_week"]),
         "scenario_ok": model["scenario_ok"],
@@ -69,7 +72,7 @@ def forecast(model, override=None):
 
 # Diagram 21 | Prepare the dashboard for interactive promotions
 # flowchart TD
-#   A["One retailer and product"] --> B{"Supports edited plans?"}
+#   A["One channel and product"] --> B{"Supports edited plans?"}
 #   B -->|No| C["Keep original units and disable edits"]
 #   B -->|Yes| D["Predict each day with and without offers"]
 #   C --> E["Return dashboard rows"]

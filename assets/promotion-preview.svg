@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="Synthetic promotion scenario with 2087 additional units and 44695 Swedish kronor less contribution.">
+<rect x="0" y="0" width="1200" height="675" rx="0" fill="#0c1f3b"/>
+<rect x="54" y="44" width="42" height="42" rx="10" fill="#305cf1"/>
+<rect x="62" y="67" width="4.4" height="10" rx="2" fill="#ffffff"/>
+<rect x="69" y="60" width="4.4" height="17" rx="2" fill="#ffffff"/>
+<rect x="76" y="53" width="4.4" height="24" rx="2" fill="#ffffff"/>
+<rect x="83" y="63" width="4.4" height="14" rx="2" fill="#ffffff"/>
+<text x="110" y="73" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="bold" fill="#ffffff">Demand Studio</text>
+<text x="336" y="72" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="bold" fill="#b4c6e5">/   PROMOTION SCENARIO PLANNER</text>
+<rect x="924" y="45" width="215" height="38" rx="19" fill="#203c5b"/>
+<text x="1032" y="70" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold" fill="#b6f4d2">SIMULATED DATA</text>
+<text x="54" y="163" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="55" font-weight="bold" fill="#ffffff">More units. Less contribution.</text>
+<text x="55" y="208" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="normal" fill="#ccd9ed">Seven days of offers on studio headphones across four sales channels</text>
+<rect x="54" y="246" width="638" height="303" rx="20" fill="#f8faff"/>
+<text x="84" y="291" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" fill="#162949">Daily unit forecast</text>
+<rect x="449" y="277" width="13" height="13" rx="3" fill="#214dd7"/>
+<text x="471" y="290" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" fill="#384f70">Offer</text>
+<rect x="548" y="277" width="13" height="13" rx="3" fill="#92a7c4"/>
+<text x="570" y="290" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="normal" fill="#384f70">No offer</text>
+<rect x="83" y="493" width="580" height="1" rx="0" fill="#cedaed"/>
+<rect x="105" y="345" width="20" height="148" rx="3" fill="#214dd7"/>
+<rect x="129" y="380" width="20" height="113" rx="3" fill="#92a7c4"/>
+<text x="127" y="522" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="normal" fill="#526582">Fri</text>
+<rect x="188" y="328" width="20" height="165" rx="3" fill="#214dd7"/>
+<rect x="212" y="363" width="20" height="130" rx="3" fill="#92a7c4"/>
+<text x="210" y="522" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="normal" fill="#526582">Sat</text>
+<rect x="271" y="328" width="20" height="165" rx="3" fill="#214dd7"/>
+<rect x="295" y="363" width="20" height="130" rx="3" fill="#92a7c4"/>
+<text x="293" y="522" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="normal" fill="#526582">Sun</text>
+<rect x="354" y="343" width="20" height="150" rx="3" fill="#214dd7"/>
+<rect x="378" y="378" width="20" height="115" rx="3" fill="#92a7c4"/>
+<text x="376" y="522" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="normal" fill="#526582">Mon</text>
+<rect x="437" y="345" width="20" height="148" rx="3" fill="#214dd7"/>
+<rect x="461" y="380" width="20" height="113" rx="3" fill="#92a7c4"/>
+<text x="459" y="522" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="normal" fill="#526582">Tue</text>
+<rect x="520" y="343" width="20" height="150" rx="3" fill="#214dd7"/>
+<rect x="544" y="378" width="20" height="115" rx="3" fill="#92a7c4"/>
+<text x="542" y="522" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="normal" fill="#526582">Wed</text>
+<rect x="603" y="344" width="20" height="149" rx="3" fill="#214dd7"/>
+<rect x="627" y="379" width="20" height="114" rx="3" fill="#92a7c4"/>
+<text x="625" y="522" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="normal" fill="#526582">Thu</text>
+<rect x="715" y="246" width="424" height="142" rx="20" fill="#1f4bce"/>
+<text x="742" y="285" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="bold" fill="#d2e4ff">Incremental units</text>
+<text x="742" y="345" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="46" font-weight="bold" fill="#ffffff">+2,087</text>
+<text x="1098" y="342" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="bold" fill="#c5f8dd">+29.45%</text>
+<rect x="715" y="406" width="424" height="143" rx="20" fill="#193250"/>
+<text x="742" y="446" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="bold" fill="#dce4f8">Contribution change</text>
+<text x="742" y="508" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="45" font-weight="bold" fill="#ffba9b">−44,695 SEK</text>
+<text x="54" y="607" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="normal" fill="#d2def1">Assumptions in SEK    /    Regular price 100    ·    Offer price 85    ·    Unit cost 55    ·    Campaign cost 1,000</text>
+<text x="54" y="642" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="normal" fill="#aac1dd">The model estimates units with offers on and off. The price assumptions affect contribution only.</text>
+</svg>

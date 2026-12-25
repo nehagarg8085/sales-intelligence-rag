@@ -19,7 +19,7 @@ class SalesTests(TestCase):
         self.m = next(
             m
             for m in train(self.rows, self.day)
-            if m["sku"] == "Coffee · 450 g" and m["store"] == "ICA"
+            if m["sku"] == "Studio Headphones" and m["store"] == "Direct"
         )
         self.client = TestClient(app)
 
@@ -67,13 +67,13 @@ class SalesTests(TestCase):
         self.assertEqual(len(self.client.get("/catalog").json()), 24)
         self.assertEqual(
             self.client.post(
-                "/forecast", json={"store": "ICA", "sku": "Coffee · 450 g"}
+                "/forecast", json={"store": "Direct", "sku": "Studio Headphones"}
             ).json()["units"],
             1982,
         )
         self.assertEqual(
             self.client.post(
-                "/forecast", json={"store": "ICA", "sku": "Coffee · 450 g", "plan": [0]}
+                "/forecast", json={"store": "Direct", "sku": "Studio Headphones", "plan": [0]}
             ).status_code,
             422,
         )
@@ -86,7 +86,7 @@ class SalesTests(TestCase):
         os.environ,
         SALES_MODE="azure",
         SALES_API_KEY="a" * 32,
-        SALES_CATALOG=json.dumps({"ICA": ["Coffee"]}),
+        SALES_CATALOG=json.dumps({"Direct": ["Studio Headphones"]}),
     )
     def test_stale(self):
         with patch("sales_forecasting.api.blob") as b:
@@ -102,7 +102,9 @@ class SalesTests(TestCase):
     def test_portfolio(self):
         data = self.client.get("/portfolio").json()
         self.assertEqual(len(data), 24)
-        self.assertEqual({r["store"] for r in data}, {"ICA", "Coop", "Lidl", "Willys"})
+        self.assertEqual(
+            {r["store"] for r in data}, {"Direct", "Marketplace", "Retail", "Wholesale"}
+        )
         for r in data:
             self.assertEqual(
                 sum(

@@ -8,7 +8,7 @@ from .settings import setting
 from .telemetry import setup_telemetry
 
 setup_telemetry()
-app = FastAPI(title="Sales Forecasting")
+app = FastAPI(title="Promotion Scenario Planner")
 
 
 @app.get("/")

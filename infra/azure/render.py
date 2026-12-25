@@ -6,7 +6,14 @@ import re
 from pathlib import Path
 
 REQUIRED = {
-    "common": {"SALES_BLOB_URL", "SALES_CONTAINER", "SALES_CATALOG"},
+    "common": {
+        "SALES_BLOB_URL",
+        "SALES_CONTAINER",
+        "SALES_CATALOG",
+        "SALES_CURRENCY",
+        "SALES_TIMEZONE",
+        "SALES_DATA_KIND",
+    },
     "api": {"AZURE_CLIENT_ID", "AZURE_OPENAI_DEPLOYMENT", "AZURE_OPENAI_ENDPOINT"},
     "job": {
         "AZURE_CLIENT_ID",
@@ -41,6 +48,10 @@ def validate(config, image):
     ]:
         if not re.fullmatch(r"https://[A-Za-z0-9.-]+/?", url):
             raise ValueError("Expected an HTTPS service endpoint without path or tokens")
+    if config["common"]["SALES_DATA_KIND"] not in ("synthetic", "observed"):
+        raise ValueError("Data kind must be explicit")
+    if not re.fullmatch("[A-Z]{3}", config["common"]["SALES_CURRENCY"]):
+        raise ValueError("Expected three capital letters for the currency code")
     if not isinstance(config["common"]["SALES_CATALOG"], dict):
         raise ValueError("Supply the approved product list as a JSON object")
 

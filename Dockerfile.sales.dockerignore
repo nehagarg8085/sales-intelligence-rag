@@ -6,3 +6,5 @@ sales_forecasting/**
 !sales_forecasting/*.py
 !sales_forecasting/guidance.json
 !sales_forecasting/index.html
+!sales_forecasting/planner.css
+!sales_forecasting/dashboard.js

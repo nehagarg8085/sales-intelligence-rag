@@ -1,1 +1,1 @@
-"""Weekly retail sales forecasting and its optional document QA service."""
+"""Product demand and promotion forecasting and its optional document QA service."""

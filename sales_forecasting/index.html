@@ -1,567 +1,95 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="UTF-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  />
-  <title>Sales Forecasting · Sweden</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #f5f5ef;
-      color: #142f37;
-      font: 15px system-ui;
-      font-variant-numeric: tabular-nums;
-    }
-    main {
-      max-width: 1110px;
-      margin: auto;
-      padding: 26px 4%;
-    }
-    header,
-    .row,
-    .legend,
-    .controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    header {
-      border-bottom: 1px solid #d2dbda;
-      padding-bottom: 19px;
-      font-weight: 700;
-    }
-    header b {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    header i {
-      background:
-        linear-gradient(transparent 40%, #ffce38 40% 59%, transparent 59%),
-        linear-gradient(90deg, #216199 30%, #ffce38 30% 42%, #216199 42%);
-      width: 32px;
-      height: 21px;
-    }
-    #mode {
-      background: #ffedbd;
-      color: #765108;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-    }
-    h1 {
-      font-size: clamp(27px, 4vw, 42px);
-      letter-spacing: -1.6px;
-      margin: 24px 0 2px;
-    }
-    h2 {
-      font-size: 19px;
-      margin: 0;
-    }
-    p,
-    footer,
-    small {
-      color: #53676d;
-      line-height: 1.5;
-    }
-    p {
-      margin: 6px 0 16px;
-    }
-    select,
-    button {
-      font: inherit;
-      cursor: pointer;
-      background: white;
-      border: 1px solid #ced9d8;
-      padding: 9px 13px;
-      color: inherit;
-      border-radius: 8px;
-    }
-    select {
-      font-weight: 600;
-    }
-    button:hover {
-      background: #e6f2ee;
-    }
-    #save {
-      background: #193e45;
-      color: white;
-    }
-    .controls {
-      justify-content: flex-start;
-    }
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1px;
-      margin: 22px 0;
-      background: #3e595c;
-      overflow: hidden;
-      border-radius: 14px;
-    }
-    .metrics div {
-      background: #163b42;
-      color: #d0e2e1;
-      padding: 20px;
-      font-size: 13px;
-    }
-    .metrics strong {
-      color: white;
-      display: block;
-      font-size: clamp(21px, 3vw, 29px);
-      margin-top: 6px;
-    }
-    .metrics div:first-child strong {
-      color: #b8ebba;
-    }
-    section {
-      background: white;
-      border-radius: 15px;
-      padding: 22px;
-      margin: 15px 0;
-      border: 1px solid #dfe4df;
-    }
-    .legend {
-      font-size: 13px;
-    }
-    .dot {
-      display: inline-block;
-      border-radius: 4px;
-      width: 11px;
-      height: 11px;
-      margin-right: 6px;
-    }
-    .bars {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 2%;
-      text-align: center;
-      margin: 20px 0 0;
-      font-size: 13px;
-    }
-    .stack {
-      height: 165px;
-      display: flex;
-      flex-direction: column;
-      justify-content: end;
-      align-items: center;
-      margin-bottom: 9px;
-    }
-    .stack i {
-      width: 65%;
-      border-bottom: 1px solid white;
-    }
-    .stack b {
-      margin-bottom: 5px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: center;
-      font-size: 14px;
-    }
-    td,
-    th {
-      padding: 10px 3px;
-      border-bottom: 1px solid #e8edeb;
-    }
-    th:first-child {
-      text-align: left;
-    }
-    td:last-child,
-    th:last-child {
-      text-align: right;
-    }
-    input {
-      accent-color: #216b60;
-      width: 19px;
-      height: 19px;
-      cursor: pointer;
-    }
-    footer {
-      font-size: 13px;
-    }
-    #error {
-      color: #af3521;
-    }
-    .scroll {
-      overflow: auto;
-    }
-    #table {
-      min-width: 575px;
-    }
-    #story {
-      margin: 15px 0 0;
-    }
-    @media (max-width: 710px) {
-      .metrics {
-        grid-template-columns: 1fr 1fr;
-      }
-      .metrics div,
-      section {
-        padding: 13px;
-      }
-      .bars {
-        font-size: 11px;
-        gap: 1%;
-      }
-      .stack i {
-        width: 83%;
-      }
-      .legend {
-        gap: 7px;
-      }
-      .row {
-        gap: 10px;
-      }
-      button {
-        font-size: 13px;
-      }
-    }
-  </style>
-  <main>
-    <header>
-      <b><i></i> Sweden &nbsp; / &nbsp; Sales forecasting</b
-      ><span id="mode"></span>
-    </header>
-    <div class="row">
-      <div>
-        <h1>Weekly sales planner</h1>
-        <p id="period"></p>
-      </div>
-      <div class="controls">
-        <select id="sku" aria-label="Product"></select
-        ><button id="save">Export CSV ↓</button>
-      </div>
-    </div>
-    <div id="error" role="alert"></div>
-    <div id="content" hidden>
-      <div class="metrics" aria-live="polite">
-        <div>Forecast units<strong id="units"></strong></div>
-        <div>Last week’s units<strong id="last"></strong></div>
-        <div>Change vs original plan<strong id="change"></strong></div>
-        <div>Original plan · SEK<strong id="revenue"></strong></div>
-      </div>
-      <section>
-        <div class="row">
-          <h2>Daily units by retailer</h2>
-          <div class="legend" id="legend"></div>
-        </div>
-        <div class="bars" id="chart"></div>
-        <p id="story"></p>
-      </section>
-      <section>
-        <div class="row">
-          <h2>Promotion calendar</h2>
-          <div class="controls">
-            <button id="clear">No promotions</button
-            ><button id="reset">Restore plan</button>
-          </div>
-        </div>
-        <p>
-          Check a day to model a promotion. The forecast updates as you edit.
-        </p>
-        <div class="scroll"><table id="table"></table></div>
-        <small id="note"></small>
-      </section>
-      <section>
-        <h2>Ask the sales planner</h2>
-        <p id="scope"></p>
-        <form id="ask">
-          <input
-            id="question"
-            required
-            maxlength="600"
-            aria-label="Sales question"
-            style="
-              width: 100%;
-              height: auto;
-              padding: 13px;
-              font: inherit;
-              cursor: text;
-              margin: 0 0 10px;
-            "
-            value="Compare coffee across all retailers without promotions."
-          /><button id="run">Ask planner</button>
-        </form>
-        <div
-          id="answer"
-          style="white-space: pre-wrap; line-height: 1.6; margin-top: 14px"
-          aria-live="polite"
-        ></div>
-        <details>
-          <summary>Sources and tool calls</summary>
-          <pre style="overflow: auto" id="sources"></pre>
-        </details>
-      </section>
-      <footer id="foot"></footer>
-    </div>
-  </main>
-  <script>
-    const offline = null;
-    const $ = (id) => document.getElementById(id),
-      fmt = (n) => n.toLocaleString("en-GB"),
-      sum = (a) => a.reduce((v, w) => v + w, 0);
-    const names = ["ICA", "Coop", "Lidl", "Willys"],
-      colors = ["#c95349", "#21806a", "#3566ae", "#d59829"];
-    const escapeText = (x) =>
-      String(x)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
-    const day = (iso, opts = { weekday: "short", day: "numeric" }) =>
-      new Date(iso + "T12:00Z").toLocaleDateString("en-GB", {
-        timeZone: "UTC",
-        ...opts,
-      });
-    let all, rows, flags, vals, d, sim;
-    function init(clear = false) {
-      rows = all
-        .filter((m) => m.sku === $("sku").value)
-        .sort((a, b) => names.indexOf(a.store) - names.indexOf(b.store));
-      d = rows[0].daily.map((v) => v.day);
-      flags = rows.map((r) =>
-        r.daily.map((a) => (clear && r.scenario_ok ? 0 : a.promo)),
-      );
-      $("period").textContent =
-        day(d[0], { day: "numeric", month: "short" }) +
-        " – " +
-        day(d[6], { day: "numeric", month: "short", year: "numeric" }) +
-        "  ·  " +
-        rows.length +
-        " retail accounts";
-      $("legend").innerHTML = rows
-        .map((r, i) => "<span>" + dot(i) + escapeText(r.store) + "</span>")
-        .join("");
-      $("table").innerHTML =
-        "<thead><tr><th>Retailer</th>" +
-        d.map((a) => "<th>" + day(a) + "</th>").join("") +
-        "<th>Units</th><th>vs plan</th></tr></thead><tbody>" +
-        rows
-          .map(
-            (r, i) =>
-              "<tr><th>" +
-              dot(i) +
-              escapeText(r.store) +
-              "</th>" +
-              flags[i]
-                .map(
-                  (f, j) =>
-                    '<td><input type="checkbox" aria-label="' +
-                    escapeText(r.store) +
-                    " " +
-                    d[j] +
-                    '" ' +
-                    (f ? "checked " : "") +
-                    (r.scenario_ok ? "" : "disabled") +
-                    "></td>",
-                )
-                .join("") +
-              '<td id="n' +
-              i +
-              '"></td><td id="v' +
-              i +
-              '"></td></tr>',
-          )
-          .join("") +
-        "</tbody>";
-      document.querySelectorAll("#table input[type=checkbox]").forEach(
-        (el, k) =>
-          (el.onchange = () => {
-            flags[Math.floor(k / 7)][k % 7] = +el.checked;
-            draw();
-          }),
-      );
-      draw();
-    }
-    function dot(i) {
-      return '<i class="dot" style="background:' + colors[i % 4] + '"></i>';
-    }
-    function signed(n) {
-      return (n > 0 ? "+" : "") + fmt(n);
-    }
-    // Diagram 22 | Update the chart when the planner edits the offer calendar
-    // flowchart TD
-    //   A["Checkbox state for each date"] --> B{"Promotion selected?"}
-    //   B -->|Yes| C["Take the on estimate"]
-    //   B -->|No| D["Take the off estimate"]
-    //   C --> E["Add by retailer and day"]
-    //   D --> E
-    //   E --> F["Show totals and difference from the saved plan"]
-    // End diagram
-    function draw() {
-      vals = rows.map((r, i) => flags[i].map((f, j) => (f ? r.on : r.off)[j]));
-      const totals = d.map((_, j) => sum(vals.map((v) => v[j]))),
-        peak = Math.max(...totals),
-        idx = totals.indexOf(peak);
-      $("units").textContent = fmt(sum(totals));
-      $("last").textContent = fmt(sum(rows.map((r) => r.last_week)));
-      $("change").textContent = signed(
-        sum(totals) - sum(rows.map((r) => r.units)),
-      );
-      $("revenue").textContent = fmt(
-        Math.round(sum(rows.map((r) => r.planned_sales_sek))),
-      );
-      $("chart").innerHTML = totals
-        .map(
-          (n, j) =>
-            '<div><div class="stack"><b>' +
-            fmt(n) +
-            "</b>" +
-            vals
-              .map(
-                (v, i) =>
-                  '<i title="' +
-                  escapeText(rows[i].store) +
-                  " " +
-                  v[j] +
-                  '" style="background:' +
-                  colors[i % 4] +
-                  ";height:" +
-                  (134 * v[j]) / Math.max(peak, 1) +
-                  'px"></i>',
-              )
-              .join("") +
-            "</div>" +
-            day(d[j]) +
-            "</div>",
-        )
-        .join("");
-      rows.forEach((r, i) => {
-        $("n" + i).textContent = fmt(sum(vals[i]));
-        $("v" + i).textContent = signed(sum(vals[i]) - r.units);
-      });
-      $("story").textContent =
-        "Peak day: " +
-        day(d[idx], { weekday: "long", day: "numeric", month: "short" }) +
-        " with " +
-        fmt(peak) +
-        " units across the selected accounts.";
-      $("note").textContent =
-        "Original plan revenue stays fixed. Edited scenarios estimate units only. " +
-        (rows.some((r) => !r.scenario_ok)
-          ? "Disabled rows lack suitable promotion history or use last week’s sales."
-          : "");
-    }
-    $("save").onclick = () => {
-      if (!rows) return;
-      const lines = [
-        [
-          "mode",
-          "retailer",
-          "sku",
-          "date",
-          "promotion",
-          "forecast_units",
-          "original_units",
-          "last_week_total",
-        ],
-      ];
-      rows.forEach((r, i) =>
-        d.forEach((s, j) =>
-          lines.push([
-            sim ? "simulated" : "connected",
-            r.store,
-            r.sku,
-            s,
-            flags[i][j],
-            vals[i][j],
-            r.daily[j].units,
-            r.last_week,
-          ]),
-        ),
-      );
-      const csv = lines
-        .map((a) =>
-          a
-            .map(
-              (x) =>
-                '"' +
-                String(x)
-                  .replace(/^(?=[=+@-])/, "'")
-                  .replaceAll('"', '""') +
-                '"',
-            )
-            .join(","),
-        )
-        .join("\r\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob(["\ufeff" + csv], { type: "text/csv" }),
-      );
-      a.download = "weekly-sales.csv";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    };
-    $("reset").onclick = () => init();
-    $("clear").onclick = () => init(true);
-    $("sku").onchange = () => init();
-    (async () => {
-      sim =
-        !!offline || (await (await fetch("./health")).json()).mode === "demo";
-      $("mode").textContent = sim
-        ? "Simulated sales · Demo"
-        : "Connected forecast";
-      $("foot").textContent =
-        (sim
-          ? "All volumes, prices and promotional schedules are fictional. Each row represents a simulated sample of stores, not chain-wide sales or market share. "
-          : "") +
-        "Estimates use weekday, trend and promotion history. They cannot establish causal lift or account for holiday effects and stockouts.";
-      let serviceKey = sim
-        ? ""
-        : prompt("Enter the internal forecast service key");
-      if (offline) all = offline;
-      else {
-        const res = await fetch("./portfolio", {
-          headers: sim ? {} : { "X-API-Key": serviceKey },
-        });
-        if (!res.ok) throw Error();
-        all = await res.json();
-      }
-      $("scope").textContent =
-        (sim
-          ? "Synthetic data • See sources for the active engine. "
-          : "Azure OpenAI • ") +
-        "Questions use the published plan. Unsaved checkbox edits are excluded.";
-      $("ask").onsubmit = async (e) => {
-        e.preventDefault();
-        $("run").disabled = true;
-        $("answer").textContent = "Checking forecasts…";
-        $("sources").textContent = "";
-        try {
-          const r = await fetch("./ask", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-API-Key": serviceKey,
-            },
-            body: JSON.stringify({ question: $("question").value }),
-          });
-          if (!r.ok) throw Error();
-          let a = await r.json();
-          $("answer").textContent = a.answer;
-          $("sources").textContent = JSON.stringify(a, null, 2);
-        } catch {
-          $("answer").textContent = "Unable to verify this forecast.";
-        } finally {
-          $("run").disabled = false;
-        }
-      };
-      for (const k of new Set(all.map((r) => r.sku)))
-        $("sku").add(new Option(k, k));
-      if (sim) $("sku").value = "Coffee · 450 g";
-      init();
-      $("content").hidden = false;
-    })().catch(() => {
-      $("error").textContent =
-        "Forecast unavailable. Check access and the latest ingestion job.";
-    });
-  </script>
-</html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Promotion Scenario Planner · Demand Studio</title>
+<link rel="stylesheet" href="./planner.css">
+</head>
+<body>
+<header><div class="wrap nav">
+<div class="brand">
+<svg viewBox="0 0 36 36" width="34" height="34" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#224ad0"/><path d="M8 24v-6m7 6V13m7 11V9m7 15v-8" stroke="white" stroke-linecap="round" stroke-width="3.5"/></svg>
+Demand Studio</div>
+<div class="navmeta"><span id="mode" class="tag">Loading</span>
+<button type="button" id="export" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export CSV</button></div>
+</div></header>
+<main class="wrap">
+<section class="intro">
+<div><h1>Promotion scenario planner</h1><p>Compare the same product and dates with and without an offer.</p></div>
+<div class="period"><small>Forecast window</small><strong id="period">Seven days</strong></div>
+</section>
+<form id="login" class="panel" hidden>
+<label>Internal access key<input id="key" type="password" autocomplete="off" minlength="32" required></label>
+<button class="primary">Open planner</button></form>
+<div id="notice" role="alert" hidden></div>
+<div id="workspace" hidden>
+<section class="panel toolbar">
+<label for="product">Product / SKU<select id="product"></select></label>
+<label for="channel">Sales channel<select id="channel"></select></label>
+<div><small>Promotion schedule</small>
+<div class="switch" id="switch">
+<button data-option="all_days" aria-pressed="true">Full week</button>
+<button data-option="weekend_only" aria-pressed="false">Weekend</button>
+<button data-option="planned" aria-pressed="false">Planned</button>
+<button data-option="custom" aria-pressed="false" id="custom">Custom</button></div></div>
+<div id="calendar" hidden></div>
+</section>
+<div id="progress" role="status"></div>
+<div id="results" hidden>
+<section class="metrics" aria-label="Forecast comparison">
+<div class="panel metric"><small><i class="legend off"></i>No promotion</small><strong id="off"></strong><span>Forecast units</span></div>
+<div class="panel metric"><small><i class="legend on"></i>With promotion</small><strong id="on"></strong><span>Forecast units</span></div>
+<div class="panel metric main"><small>Incremental units</small><strong id="difference"></strong><span id="percent"></span></div>
+<div class="panel metric"><small>Contribution change</small><strong id="money"></strong><span id="currency"></span></div>
+</section>
+<section class="grid">
+<article class="panel chart">
+<div class="row"><h2>Daily demand</h2><div class="keys"><span><i class="legend on"></i>With promotion</span><span><i class="legend off"></i>No promotion</span></div></div>
+<div id="plot"></div>
+<div class="readout" id="readout" aria-live="polite"></div>
+<p class="insight" id="insight"></p>
+</article>
+<article class="panel pricing">
+<div class="row"><h2>Unit economics</h2><span id="code" class="pill"></span></div>
+<form id="pricing">
+<label class="toggle"><input id="usePricing" type="checkbox"> Include price and cost assumptions</label>
+<div id="prices">
+<label>Regular price<input id="regular" type="number" inputmode="decimal" required min="0.0001" step="0.0001" max="99999999"></label>
+<label>Offer price<input id="promotion" type="number" inputmode="decimal" required min="0.0001" step="0.0001" max="99999999"></label>
+<label>Unit cost<input id="cost" type="number" inputmode="decimal" required min="0" step="0.0001" max="99999999"></label>
+<label>Campaign cost<input id="fixed" type="number" inputmode="decimal" required min="0" step="0.0001" max="99999999"></label>
+</div>
+<button id="apply" class="primary">Apply assumptions</button>
+</form>
+<div id="finance"></div>
+<p class="fine" id="assumption"></p>
+</article>
+</section>
+<article class="panel breakdown">
+<div class="row"><h2>Channel breakdown</h2><span class="pill" id="scope"></span></div>
+<div class="scroll">
+<table><thead><tr><th>Sales channel</th><th>No offer</th><th>With offer</th><th>Change</th><th>Change %</th><th>Test WAPE</th><th>Offer days</th></tr></thead>
+<tbody id="channels"></tbody></table>
+</div>
+<p class="fine">WAPE measures total absolute forecast error as a share of actual units over the last two test weeks. Lower is better.</p>
+</article>
+<article class="panel analyst" id="analyst">
+<div class="row"><h2>Ask the analyst</h2><span class="pill" id="engine"></span></div>
+<p class="fine">Uses the selected scenario. The server calculates the totals and the planner can retrieve supporting guidance.</p>
+<form id="ask"><input id="question" aria-label="Question about the selected scenario" required minlength="3" maxlength="600" value="What risks should I check before approving this campaign?"><button class="primary" id="askButton">Explain scenario</button></form>
+<p id="answer" aria-live="polite"></p>
+<details id="trace" hidden><summary>Evidence and execution metrics</summary><pre id="sources"></pre></details>
+</article>
+<article class="panel method"><details><summary>How the forecasts work</summary>
+<p>Each channel and SKU has 140 days of sales history. We compare a trend, weekday and promotion regression with repeating the previous week. Four weeks select the method. Two later weeks measure error. A comparison requires a supported promotion effect in every selected channel.</p>
+<p>The model treats an offer as on or off. It does not estimate the effect of a larger discount. Contribution is revenue less the assumed variable costs and one campaign cost. This excludes taxes, overhead and other unmodeled costs. Check stockouts, seasonal events and price history before acting.</p>
+<p id="release"></p></details></article>
+</div></div>
+<footer id="footer">Illustrative scenarios only. A forecast difference does not establish causation.</footer>
+</main>
+<script id="sample" type="application/json">null</script>
+<script src="./dashboard.js"></script>
+</body></html>

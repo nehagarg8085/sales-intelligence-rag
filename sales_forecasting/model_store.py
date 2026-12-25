@@ -15,7 +15,9 @@ from .settings import (
     HISTORY_DAYS,
     MAX_MODEL_BYTES,
     MAX_SERIES,
-    STOCKHOLM,
+    business_zone,
+    currency,
+    data_kind,
     required,
 )
 
@@ -54,7 +56,10 @@ class Series(Record):
 
 
 class Snapshot(Record):
-    format_version: Literal[1]
+    format_version: Literal[2]
+    currency: str
+    time_zone: str
+    data_kind: Literal["synthetic", "observed"]
     run_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     created: str
     source_rows: int = Field(gt=0)
@@ -63,13 +68,22 @@ class Snapshot(Record):
 
 def expected_catalog():
     """Keep an independent roster so losing an entire store cannot look successful."""
-    catalog = json.loads(required("CATALOG"))
+
+    def unique_keys(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError("Duplicate channel in SALES_CATALOG")
+            result[key] = value
+        return result
+
+    catalog = json.loads(required("CATALOG"), object_pairs_hook=unique_keys)
     if not isinstance(catalog, dict) or not catalog:
-        raise ValueError("SALES_CATALOG must map each retailer to a list of SKUs")
+        raise ValueError("SALES_CATALOG must map each channel to a list of SKUs")
     pairs = set()
     for store, products in catalog.items():
         if not store.strip() or not isinstance(products, list) or not products:
-            raise ValueError("A retailer must have at least one SKU")
+            raise ValueError("A channel must have at least one SKU")
         for product in products:
             if (
                 not isinstance(product, str)
@@ -124,7 +138,13 @@ def validate_snapshot(raw, now, pairs):
     created = datetime.fromisoformat(document.created)
     if created.tzinfo is None or not timedelta(0) <= now - created < timedelta(hours=24):
         raise ValueError("Stale or future timestamp")
-    today = now.astimezone(STOCKHOLM).date().isoformat()
+    if (
+        document.currency != currency()
+        or document.time_zone != business_zone().key
+        or document.data_kind != data_kind()
+    ):
+        raise ValueError("Model was trained for a different market or data source")
+    today = now.astimezone(business_zone()).date().isoformat()
     seen = set()
     models = []
     for entry in document.models:
@@ -135,6 +155,8 @@ def validate_snapshot(raw, now, pairs):
         model = entry.model_dump()
         # Link any number shown to the exact run, even after a same-day retraining.
         model["run_id"] = document.run_id
+        model["currency"] = document.currency
+        model["simulated"] = document.data_kind == "synthetic"
         models.append(model)
     if seen != pairs or document.source_rows != len(pairs) * (HISTORY_DAYS + FORECAST_DAYS):
         raise ValueError("Wrong product roster or incomplete snapshot")
@@ -165,3 +187,17 @@ def publish(store, archive, raw, previous_version):
             etag=previous_version,
             match_condition=MatchConditions.IfNotModified,
         )
+
+
+class AzurePublisher:
+    """Only the training job constructs this write-capable storage adapter."""
+
+    def __init__(self):
+        self.active = blob()
+
+    def current_version(self) -> str | None:
+        return current_version(self.active)
+
+    def promote(self, path: str, content: bytes, previous_version: str | None) -> None:
+        archive = container().get_blob_client(path)
+        publish(self.active, archive, content, previous_version)

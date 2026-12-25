@@ -13,6 +13,6 @@ CREATE TABLE SALES_CALENDAR (
     sales_day DATE NOT NULL,
     finalized BOOLEAN NOT NULL,
     promo_flag NUMBER(1, 0) NOT NULL,
-    planned_net_price_sek NUMBER(12, 2) NOT NULL,
+    planned_net_price NUMBER(12, 2) NOT NULL,
     in_forecast_cohort BOOLEAN NOT NULL
 );

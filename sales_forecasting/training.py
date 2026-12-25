@@ -1,4 +1,4 @@
-"""One model per retailer and pack size. All dates use the Stockholm trading day."""
+"""One model per sales channel and SKU, based on local business dates."""
 
 from collections import defaultdict
 from datetime import date, timedelta
@@ -21,28 +21,46 @@ TOTAL_DAYS = HISTORY_DAYS + WEEK
 #   B -->|No| D["Require NULL actuals"]
 #   C --> E{"Exactly one row per date?"}
 #   D --> E
-#   E -->|Yes| F["Train the retailer and SKU"]
+#   E -->|Yes| F["Train the channel and SKU"]
 #   E -->|No| G["Stop this refresh"]
 # End diagram
 def group_sales(rows, first_day, expected_pairs=None):
     grouped = defaultdict(dict)
     for store, sku, day, units, offer, price in rows:
         for label in (store, sku):
-            if not isinstance(label, str) or not label.strip() or len(label) > 128:
+            if (
+                not isinstance(label, str)
+                or not label.strip()
+                or label != label.strip()
+                or not label.isprintable()
+                or len(label) > 128
+            ):
                 raise ValueError("Missing or overly long store or SKU")
         key = (store, sku)
         if expected_pairs is not None and key not in expected_pairs:
-            raise ValueError("Unexpected retailer or SKU in the source")
+            raise ValueError("Unexpected channel or SKU in the source")
         if type(day) is not date:
             raise ValueError("sales_day must be a DATE")
         if day in grouped[key]:
             raise ValueError("Duplicate calendar day")
         if len(grouped) > MAX_SERIES or len(grouped[key]) >= TOTAL_DAYS:
             raise ValueError("Unexpected sales volume or calendar range")
-        if offer not in (0, 1) or price is None or not isfinite(float(price)) or price <= 0:
+        if (
+            offer not in (0, 1)
+            or price is None
+            or not isfinite(float(price))
+            or price <= 0
+            or price > 1_000_000_000
+        ):
             raise ValueError("Offer must be 0 or 1 and price must be positive")
         if day < first_day:
-            if units is None or not isfinite(float(units)) or units < 0 or int(units) != units:
+            if (
+                units is None
+                or not isfinite(float(units))
+                or units < 0
+                or int(units) != units
+                or units > 1_000_000_000
+            ):
                 raise ValueError("A past day needs confirmed whole units")
         elif units is not None:
             raise ValueError("Future sales cannot be known at training time")
@@ -51,7 +69,7 @@ def group_sales(rows, first_day, expected_pairs=None):
     if not grouped:
         raise ValueError("No rows in the sales feed")
     if expected_pairs is not None and set(grouped) != expected_pairs:
-        raise ValueError("An entire retailer or SKU is missing")
+        raise ValueError("An entire channel or SKU is missing")
 
     start = first_day - timedelta(days=HISTORY_DAYS)
     for records in grouped.values():
@@ -87,7 +105,7 @@ def fit(inputs, actual):
 
 def predict(inputs, coefficients):
     estimates = np.dot(inputs, coefficients)
-    if not np.isfinite(estimates).all() or np.max(estimates) >= 2**63:
+    if not np.isfinite(estimates).all() or np.max(estimates) > 10_000_000_000:
         raise ValueError("Forecast outside supported range")
     rounded = np.rint(estimates)
     return np.maximum(0, rounded).astype(int)

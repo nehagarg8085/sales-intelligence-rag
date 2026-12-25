@@ -8,13 +8,24 @@
   "scheduleUtc": "30 2 * * *",
   "common": {
     "SALES_BLOB_URL": "https://REPLACE.blob.core.windows.net",
-    "SALES_CONTAINER": "forecast-v1",
+    "SALES_CONTAINER": "forecast-v2",
     "SALES_CATALOG": {
-      "ICA": ["Coffee · 450 g"],
-      "Coop": ["Coffee · 450 g"],
-      "Lidl": ["Coffee · 450 g"],
-      "Willys": ["Coffee · 450 g"]
-    }
+      "Direct": [
+        "Studio Headphones"
+      ],
+      "Marketplace": [
+        "Studio Headphones"
+      ],
+      "Retail": [
+        "Studio Headphones"
+      ],
+      "Wholesale": [
+        "Studio Headphones"
+      ]
+    },
+    "SALES_CURRENCY": "SEK",
+    "SALES_TIMEZONE": "Europe/Stockholm",
+    "SALES_DATA_KIND": "synthetic"
   },
   "api": {
     "AZURE_CLIENT_ID": "REPLACE-API-CLIENT-ID",

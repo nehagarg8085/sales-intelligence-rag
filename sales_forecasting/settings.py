@@ -4,7 +4,6 @@ import os
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-STOCKHOLM = ZoneInfo("Europe/Stockholm")
 HISTORY_DAYS = 140
 FORECAST_DAYS = 7
 MAX_SERIES = 500
@@ -35,3 +34,22 @@ def mode():
 
 def utc_now():
     return datetime.now(UTC)
+
+
+def business_zone():
+    """A business day is defined by the selling market, never by the host clock."""
+    return ZoneInfo(setting("TIMEZONE", "Europe/Stockholm"))
+
+
+def currency():
+    code = setting("CURRENCY", "SEK")
+    if len(code) != 3 or not code.isascii() or not code.isalpha() or not code.isupper():
+        raise ValueError("SALES_CURRENCY must be a three-letter uppercase currency code")
+    return code
+
+
+def data_kind():
+    value = setting("DATA_KIND", "observed")
+    if value not in ("synthetic", "observed"):
+        raise ValueError("SALES_DATA_KIND must be synthetic or observed")
+    return value

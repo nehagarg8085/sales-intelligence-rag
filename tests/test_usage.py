@@ -63,7 +63,7 @@ class UsageTests(TestCase):
                 response(424, 36)
             )
             for _ in range(2):
-                out = investigate("Coffee", ms, "demo", ask_ai)
+                out = investigate("Studio Headphones", ms, "demo", ask_ai)
                 self.assertEqual(out["metrics"]["total_tokens"], 460)
                 self.assertEqual(out["metrics"]["llm_calls"], 1)
 

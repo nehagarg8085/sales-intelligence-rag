@@ -6,29 +6,29 @@ from random import Random
 from .settings import FORECAST_DAYS, HISTORY_DAYS
 
 FIRST_DAY = date(2026, 12, 18)
-STORES = ["ICA", "Coop", "Lidl", "Willys"]
+STORES = ["Direct", "Marketplace", "Retail", "Wholesale"]
 PRODUCTS = [
-    ("Coffee · 450 g", 220, 74.90),
-    ("Oat drink · 1 L", 360, 23.90),
-    ("Crispbread · 500 g", 180, 34.90),
-    ("Milk · 1 L", 590, 16.90),
-    ("Butter · 500 g", 280, 59.90),
-    ("Yoghurt · 1 kg", 210, 32.90),
+    ("Studio Headphones", 220, 74.90),
+    ("USB-C Dock", 360, 129.00),
+    ("Cordless Drill", 180, 179.00),
+    ("Trail Shoes", 590, 89.00),
+    ("Office Chair", 280, 299.00),
+    ("Travel Backpack", 210, 59.00),
 ]
 
 
 # Diagram 01 | Separate historical sales from the next seven plan days
 # flowchart LR
-#   A["Retailer and SKU"] --> B{"Day before forecast?"}
+#   A["Channel and SKU"] --> B{"Day before forecast?"}
 #   B -->|Yes| C["Simulate units sold"]
 #   B -->|No| D["Keep units unknown"]
 #   C --> E["Daily row with price and offer"]
 #   D --> E
 # End diagram
-def demo():
-    """Use the same random sequence as the original teaching example."""
+def demo(first_day=FIRST_DAY):
+    """Generate one reproducible calendar for each fictional channel and product."""
     random = Random(17)
-    start = FIRST_DAY - timedelta(days=HISTORY_DAYS)
+    start = first_day - timedelta(days=HISTORY_DAYS)
     for store_index, store in enumerate(STORES):
         for sku_index, product in enumerate(PRODUCTS):
             sku, usual_units, price = product

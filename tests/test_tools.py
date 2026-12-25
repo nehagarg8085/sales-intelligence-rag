@@ -14,7 +14,7 @@ class CompareTests(TestCase):
     def run_case(self, scenario="planned", retailers=None):
         return compare_sales(
             self.ms,
-            sku="Coffee · 450 g",
+            sku="Studio Headphones",
             retailers=retailers or [],
             scenario=scenario,
             mode="demo",
@@ -24,15 +24,17 @@ class CompareTests(TestCase):
         result = self.run_case()
         self.assertTrue(result["simulated"])
         self.assertEqual(result["forecast_units"], 7684)
-        self.assertEqual(result["rows"][0]["retailer"], "Lidl")
+        self.assertEqual(result["rows"][0]["retailer"], "Retail")
 
     def test_scenario(self):
         self.assertEqual(self.run_case("no_promotions")["change_vs_plan"], -597)
 
     def test_scope(self):
-        self.assertEqual(self.run_case(retailers=["ICA", "Coop"])["forecast_units"], 3775)
+        self.assertEqual(
+            self.run_case(retailers=["Direct", "Marketplace"])["forecast_units"], 3775
+        )
         with self.assertRaises(ValueError):
-            self.run_case(retailers=["ICA", "Unknown"])
+            self.run_case(retailers=["Direct", "Unknown"])
 
     def test_schema(self):
         self.assertEqual(
@@ -53,6 +55,6 @@ class CompareTests(TestCase):
 
         with patch.dict(os.environ, SALES_MODE="demo"):
             response = TestClient(app).post(
-                "/compare", json={"sku": "Coffee · 450 g", "scenario": "no_promotions"}
+                "/compare", json={"sku": "Studio Headphones", "scenario": "no_promotions"}
             )
             self.assertEqual(response.json()["forecast_units"], 7087)
