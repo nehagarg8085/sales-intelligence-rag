@@ -1,0 +1,8 @@
+**
+!constraints.txt
+!requirements-sales.txt
+!sales_forecasting/
+sales_forecasting/**
+!sales_forecasting/*.py
+!sales_forecasting/guidance.json
+!sales_forecasting/index.html

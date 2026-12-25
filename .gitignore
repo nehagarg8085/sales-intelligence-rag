@@ -1,32 +1,19 @@
-# Python environment
-.venv/
-
-# Python-generated files
+.venv*/
+venv/
 __pycache__/
 *.py[cod]
-
-# Local configuration and secrets
 .env
 .env.*
 !.env.example
-
-# Test and development caches
 .pytest_cache/
 .ruff_cache/
 .coverage
 htmlcov/
-
-# Local generated outputs
 *.log
-
-# Operating system files
 .DS_Store
-
-
-venv/
 data/processed/
 data/chroma/
-.env
-.env.*
-!.env.example
-.venv-python38-backup/
+infra/azure/settings.json
+.local-models/
+*.p8
+*.pem

@@ -1,0 +1,10 @@
+services:
+  sales:
+    build:
+      context: .
+      dockerfile: Dockerfile.sales
+    environment:
+      SALES_MODE: demo
+      SALES_USE_GENAI: "0"
+    ports:
+      - "127.0.0.1:8000:8000"

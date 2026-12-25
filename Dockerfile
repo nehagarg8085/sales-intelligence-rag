@@ -10,12 +10,15 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libgomp1 libstdc++6 \
  && rm -rf /var/lib/apt/lists/*
 
-COPY requirements-docker.txt .
+COPY requirements*.txt constraints.txt ./
 RUN python -m pip install -r requirements-docker.txt
 
 RUN useradd --create-home --uid 10001 appuser
 
-COPY --chown=appuser:appuser app ./app
+COPY --chown=appuser:appuser sales_forecasting ./sales_forecasting
+COPY --chown=appuser:appuser tests ./tests
+COPY --chown=appuser:appuser db/sales_sources.example.sql ./db/
+COPY --chown=appuser:appuser infra/azure/render.py infra/azure/settings.example.json ./infra/azure/
 COPY --chown=appuser:appuser evals ./evals
 COPY --chown=appuser:appuser data/documents ./data/documents
 
@@ -24,9 +27,9 @@ RUN mkdir -p /app/data/processed /app/data/chroma /app/reports /home/appuser/.ca
 
 USER appuser
 
-RUN python -m app.chunker \
- && python -m app.vector_store index
+RUN python -m sales_forecasting.chunker \
+ && python -m sales_forecasting.vector_store index
 
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "app.cloud:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "sales_forecasting.feedback_server:app", "--host", "0.0.0.0", "--port", "8000"]

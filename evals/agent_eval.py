@@ -4,7 +4,7 @@
 import json
 from pathlib import Path
 
-from app.agent import investigate
+from sales_forecasting.feedback_agent import investigate
 
 
 CASES_PATH = Path("evals/agent_cases.json")

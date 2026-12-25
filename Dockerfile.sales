@@ -1,0 +1,11 @@
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 SALES_MODE=azure OPENBLAS_NUM_THREADS=1
+WORKDIR /service
+COPY requirements-sales.txt constraints.txt ./
+RUN python -m pip install -r requirements-sales.txt && python -m pip check \
+    && useradd --create-home --uid 10001 sales
+COPY sales_forecasting/ ./sales_forecasting/
+USER 10001
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "sales_forecasting.server:app", "--host", "0.0.0.0", "--port", "8000", "--limit-concurrency", "64"]

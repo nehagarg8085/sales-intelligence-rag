@@ -1,0 +1,34 @@
+{
+  "location": "northeurope",
+  "environmentId": "/subscriptions/REPLACE/resourceGroups/REPLACE/providers/Microsoft.App/managedEnvironments/REPLACE",
+  "apiIdentity": "/subscriptions/REPLACE/resourceGroups/REPLACE/providers/Microsoft.ManagedIdentity/userAssignedIdentities/sales-api",
+  "jobIdentity": "/subscriptions/REPLACE/resourceGroups/REPLACE/providers/Microsoft.ManagedIdentity/userAssignedIdentities/sales-training",
+  "vault": "https://REPLACE.vault.azure.net",
+  "enableInsights": false,
+  "scheduleUtc": "30 2 * * *",
+  "common": {
+    "SALES_BLOB_URL": "https://REPLACE.blob.core.windows.net",
+    "SALES_CONTAINER": "forecast-v1",
+    "SALES_CATALOG": {
+      "ICA": ["Coffee · 450 g"],
+      "Coop": ["Coffee · 450 g"],
+      "Lidl": ["Coffee · 450 g"],
+      "Willys": ["Coffee · 450 g"]
+    }
+  },
+  "api": {
+    "AZURE_CLIENT_ID": "REPLACE-API-CLIENT-ID",
+    "AZURE_OPENAI_ENDPOINT": "https://REPLACE.openai.azure.com",
+    "AZURE_OPENAI_DEPLOYMENT": "REPLACE"
+  },
+  "job": {
+    "AZURE_CLIENT_ID": "REPLACE-JOB-CLIENT-ID",
+    "SF_ACCOUNT": "REPLACE",
+    "SF_WAREHOUSE": "ANALYTICS",
+    "SF_DATABASE": "SALES",
+    "SF_SCHEMA": "ANALYTICS",
+    "SF_ROLE": "SALES_READER",
+    "SF_USER": "SVC_SALES",
+    "SALES_MAX_WAPE_PCT": "25"
+  }
+}
