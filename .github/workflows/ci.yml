@@ -50,7 +50,7 @@ jobs:
       # ------------------------------------------------------------
       - name: Check Python syntax and dependencies
         run: |
-          docker run --rm "$IMAGE" python -m compileall -q app
+          docker run --rm "$IMAGE" python -m compileall -q sales_forecasting
           docker run --rm "$IMAGE" python -m pip check
 
       # ------------------------------------------------------------
@@ -59,8 +59,7 @@ jobs:
       - name: Run API unit tests
         run: |
           docker run --rm \
-            --mount "type=bind,source=$GITHUB_WORKSPACE/tests,target=/tests,readonly" \
-            "$IMAGE" python -m unittest discover -s /tests -v
+            "$IMAGE" python -m unittest discover -s tests -v
 
       # ------------------------------------------------------------
       # 5. LOCAL CONTAINER READINESS
@@ -119,7 +118,7 @@ jobs:
             -e AZURE_OPENAI_API_KEY \
             -e AZURE_OPENAI_DEPLOYMENT \
             -e AZURE_OPENAI_API_VERSION \
-            "$IMAGE" python -m app.evaluate
+            "$IMAGE" python -m sales_forecasting.evaluate
 
       # ------------------------------------------------------------
       # 7. AZURE LOGIN FOR ACR PUBLISH

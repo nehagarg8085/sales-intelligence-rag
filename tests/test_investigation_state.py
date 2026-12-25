@@ -1,5 +1,4 @@
-
-from app.investigation_state import InvestigationState
+from sales_forecasting.investigation_state import InvestigationState
 
 
 def test_initial_state():

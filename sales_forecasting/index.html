@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Promotion Scenario Planner · Demand Studio</title>
+<link rel="stylesheet" href="./planner.css">
+</head>
+<body>
+<header><div class="wrap nav">
+<div class="brand">
+<svg viewBox="0 0 36 36" width="34" height="34" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#224ad0"/><path d="M8 24v-6m7 6V13m7 11V9m7 15v-8" stroke="white" stroke-linecap="round" stroke-width="3.5"/></svg>
+Demand Studio</div>
+<div class="navmeta"><span id="mode" class="tag">Loading</span>
+<button type="button" id="export" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export CSV</button></div>
+</div></header>
+<main class="wrap">
+<section class="intro">
+<div><h1>Promotion scenario planner</h1><p>Compare the same product and dates with and without an offer.</p></div>
+<div class="period"><small>Forecast window</small><strong id="period">Seven days</strong></div>
+</section>
+<form id="login" class="panel" hidden>
+<label>Internal access key<input id="key" type="password" autocomplete="off" minlength="32" required></label>
+<button class="primary">Open planner</button></form>
+<div id="notice" role="alert" hidden></div>
+<div id="workspace" hidden>
+<section class="panel toolbar">
+<label for="product">Product / SKU<select id="product"></select></label>
+<label for="channel">Sales channel<select id="channel"></select></label>
+<div><small>Promotion schedule</small>
+<div class="switch" id="switch">
+<button data-option="all_days" aria-pressed="true">Full week</button>
+<button data-option="weekend_only" aria-pressed="false">Weekend</button>
+<button data-option="planned" aria-pressed="false">Planned</button>
+<button data-option="custom" aria-pressed="false" id="custom">Custom</button></div></div>
+<div id="calendar" hidden></div>
+</section>
+<div id="progress" role="status"></div>
+<div id="results" hidden>
+<section class="metrics" aria-label="Forecast comparison">
+<div class="panel metric"><small><i class="legend off"></i>No promotion</small><strong id="off"></strong><span>Forecast units</span></div>
+<div class="panel metric"><small><i class="legend on"></i>With promotion</small><strong id="on"></strong><span>Forecast units</span></div>
+<div class="panel metric main"><small>Incremental units</small><strong id="difference"></strong><span id="percent"></span></div>
+<div class="panel metric"><small>Contribution change</small><strong id="money"></strong><span id="currency"></span></div>
+</section>
+<section class="grid">
+<article class="panel chart">
+<div class="row"><h2>Daily demand</h2><div class="keys"><span><i class="legend on"></i>With promotion</span><span><i class="legend off"></i>No promotion</span></div></div>
+<div id="plot"></div>
+<div class="readout" id="readout" aria-live="polite"></div>
+<p class="insight" id="insight"></p>
+</article>
+<article class="panel pricing">
+<div class="row"><h2>Unit economics</h2><span id="code" class="pill"></span></div>
+<form id="pricing">
+<label class="toggle"><input id="usePricing" type="checkbox"> Include price and cost assumptions</label>
+<div id="prices">
+<label>Regular price<input id="regular" type="number" inputmode="decimal" required min="0.0001" step="0.0001" max="99999999"></label>
+<label>Offer price<input id="promotion" type="number" inputmode="decimal" required min="0.0001" step="0.0001" max="99999999"></label>
+<label>Unit cost<input id="cost" type="number" inputmode="decimal" required min="0" step="0.0001" max="99999999"></label>
+<label>Campaign cost<input id="fixed" type="number" inputmode="decimal" required min="0" step="0.0001" max="99999999"></label>
+</div>
+<button id="apply" class="primary">Apply assumptions</button>
+</form>
+<div id="finance"></div>
+<p class="fine" id="assumption"></p>
+</article>
+</section>
+<article class="panel breakdown">
+<div class="row"><h2>Channel breakdown</h2><span class="pill" id="scope"></span></div>
+<div class="scroll">
+<table><thead><tr><th>Sales channel</th><th>No offer</th><th>With offer</th><th>Change</th><th>Change %</th><th>Test WAPE</th><th>Offer days</th></tr></thead>
+<tbody id="channels"></tbody></table>
+</div>
+<p class="fine">WAPE measures total absolute forecast error as a share of actual units over the last two test weeks. Lower is better.</p>
+</article>
+<article class="panel analyst" id="analyst">
+<div class="row"><h2>Ask the analyst</h2><span class="pill" id="engine"></span></div>
+<p class="fine">Uses the selected scenario. The server calculates the totals and the planner can retrieve supporting guidance.</p>
+<form id="ask"><input id="question" aria-label="Question about the selected scenario" required minlength="3" maxlength="600" value="What risks should I check before approving this campaign?"><button class="primary" id="askButton">Explain scenario</button></form>
+<p id="answer" aria-live="polite"></p>
+<details id="trace" hidden><summary>Evidence and execution metrics</summary><pre id="sources"></pre></details>
+</article>
+<article class="panel method"><details><summary>How the forecasts work</summary>
+<p>Each channel and SKU has 140 days of sales history. We compare a trend, weekday and promotion regression with repeating the previous week. Four weeks select the method. Two later weeks measure error. A comparison requires a supported promotion effect in every selected channel.</p>
+<p>The model treats an offer as on or off. It does not estimate the effect of a larger discount. Contribution is revenue less the assumed variable costs and one campaign cost. This excludes taxes, overhead and other unmodeled costs. Check stockouts, seasonal events and price history before acting.</p>
+<p id="release"></p></details></article>
+</div></div>
+<footer id="footer">Illustrative scenarios only. A forecast difference does not establish causation.</footer>
+</main>
+<script id="sample" type="application/json">null</script>
+<script src="./dashboard.js"></script>
+</body></html>

@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.main import app
+from sales_forecasting.main import app
 
 
 class ApiTests(unittest.TestCase):
@@ -13,7 +13,7 @@ class ApiTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
 
-    @patch("app.main.answer_question")
+    @patch("sales_forecasting.main.answer_question")
     def test_valid_question(self, mock_answer):
         question = "What feature did participants request?"
 
@@ -21,16 +21,20 @@ class ApiTests(unittest.TestCase):
             "question": question,
             "answer": "Participants requested saved filters. [S1]",
             "status": "answered",
-            "sources": [{
-                "source_id": "S1",
-                "chunk_id": "demo::chunk-0000",
-                "filename": "demo.txt",
-                "excerpt": "Participants requested saved filters.",
-            }],
-            "retrieved_sources": [{
-                "chunk_id": "demo::chunk-0000",
-                "filename": "demo.txt",
-            }],
+            "sources": [
+                {
+                    "source_id": "S1",
+                    "chunk_id": "demo::chunk-0000",
+                    "filename": "demo.txt",
+                    "excerpt": "Participants requested saved filters.",
+                }
+            ],
+            "retrieved_sources": [
+                {
+                    "chunk_id": "demo::chunk-0000",
+                    "filename": "demo.txt",
+                }
+            ],
             "usage": None,
             "latency_ms": 1,
         }
@@ -44,9 +48,9 @@ class ApiTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), result)
-        mock_answer.assert_called_once_with(question=question,top_k=2)
+        mock_answer.assert_called_once_with(question=question, top_k=2)
 
-    @patch("app.main.answer_question")
+    @patch("sales_forecasting.main.answer_question")
     def test_invalid_inputs_do_not_call_rag(self, mock_answer):
         invalid_requests = [
             {"question": "x", "top_k": 3},
@@ -62,7 +66,7 @@ class ApiTests(unittest.TestCase):
         mock_answer.assert_not_called()
 
     @patch(
-        "app.main.answer_question",
+        "sales_forecasting.main.answer_question",
         side_effect=RuntimeError("Index not ready"),
     )
     def test_unavailable_rag_returns_503(self, mock_answer):

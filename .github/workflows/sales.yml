@@ -1,0 +1,115 @@
+name: Sales forecast checks and manual rollout
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        required: true
+        default: staging
+      action:
+        type: choice
+        options: [check, release]
+        required: true
+        default: check
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -m compileall -q sales_forecasting infra/azure
+          python -m unittest discover -s tests -v
+          python scripts/build_diagrams.py --check
+          python -m sales_forecasting.feed check examples/promotion-example.csv --first 2026-12-18
+          python -m scripts.build_showcase "$RUNNER_TEMP/Promotion-Scenario-Planner.html"
+          bash -n run-sales.sh
+          bash -n infra/azure/deploy.sh
+      - run: docker build --file Dockerfile.sales --tag sales-tested .
+      - name: Check the actual image with no remote calls
+        run: |
+          docker run --rm -i -e SALES_MODE=demo -e SALES_USE_GENAI=0 sales-tested python - <<'PY'
+          from fastapi.testclient import TestClient
+          from sales_forecasting.server import app
+          from sales_forecasting import train_job
+          import snowflake.connector
+          with TestClient(app) as client:
+              assert client.get("/ready").status_code == 200
+              assert client.get("/sales/").status_code == 200
+              assert client.get("/sales/dashboard.js").status_code == 200
+              assert client.get("/sales/planner.css").status_code == 200
+              result = client.post("/sales/v1/scenarios", json={"sku":"Studio Headphones"}).json()
+              assert result["totals"]["incremental_units"] == 2087
+              answer = client.post("/sales/ask", json={"question":"Direct and Marketplace studio headphones without promotions"}).json()
+              assert answer["evidence"][1]["data"]["forecast_units"] == 3456
+          PY
+      - name: Save tested image for manual deployment
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        run: docker save sales-tested | gzip > /tmp/sales.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        with:
+          name: sales-image
+          path: /tmp/sales.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: sales-forecast-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: sales-image
+          path: /tmp
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Publish and check the training job
+        env:
+          ACR: ${{ vars.ACR }}
+          RG: ${{ vars.RG }}
+          SETTINGS: ${{ vars.SALES_SETTINGS }}
+          ACTION: ${{ inputs.action }}
+          DEPLOY_TARGET: ${{ inputs.environment }}
+        run: |
+          set -euo pipefail
+          export CONFIG="$RUNNER_TEMP/sales-settings.json"
+          printf '%s' "$SETTINGS" > "$CONFIG"
+          docker load -i /tmp/sales.tar.gz
+          az acr login --name "$ACR"
+          server=$(az acr show -n "$ACR" --query loginServer -o tsv)
+          tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag sales-tested "$server/sales-forecasting:$tag"
+          docker push "$server/sales-forecasting:$tag"
+          digest=$(az acr repository show -n "$ACR" --image "sales-forecasting:$tag" --query digest -o tsv)
+          export IMAGE_REF="$server/sales-forecasting@$digest"
+          bash infra/azure/deploy.sh "$ACTION"
+          echo "Verified $IMAGE_REF ($ACTION)" >> "$GITHUB_STEP_SUMMARY"
